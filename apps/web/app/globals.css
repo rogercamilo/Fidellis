@@ -478,6 +478,39 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .start-wide .w-arrow { margin-left: auto; color: #0a62cf; font-size: 1.1rem; }
 /* Ponte para os grupos completos (revelação progressiva) */
 .home-bridge { color: var(--h-muted); font-size: 0.9rem; font-weight: 600; margin: 0.4rem 0 1.1rem; }
+/* Cinzas informativos a AAA (~7:1) dentro do escopo home-v2 */
+.home-v2 .muted { color: #3f536b; }
+
+/* ---- TermHint: "?" pedagógico (explica o termo do ofício sem removê-lo) ---- */
+.term-hint { position: relative; display: inline-flex; vertical-align: middle; margin-left: 0.3rem; }
+.term-q { width: 18px; height: 18px; min-height: 18px; border-radius: 50%; border: 0; background: #e8edf4; color: #3f536b; font-size: 0.72rem; font-weight: 700; line-height: 1; cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
+.term-q:hover { background: #dbe3ee; }
+.term-q:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); }
+.term-pop { position: absolute; top: calc(100% + 7px); left: 0; z-index: 40; width: 262px; background: #fff; border: 1px solid #d9e0ea; border-radius: 12px; box-shadow: 0 12px 30px rgba(16, 36, 61, 0.17); padding: 0.7rem 0.8rem; font-size: 0.84rem; font-weight: 400; line-height: 1.45; color: #16263a; text-transform: none; letter-spacing: normal; white-space: normal; }
+.term-pop strong { display: block; color: #16263a; margin-bottom: 0.2rem; font-size: 0.82rem; }
+
+/* ---- Demonstrações: veredito de saúde, total-âncora, recursos livres×restritos ---- */
+.demo-verdict { display: flex; align-items: flex-start; gap: 1rem; padding: 1.15rem 1.3rem; border-radius: 16px; margin-bottom: 1.1rem; border: 1px solid var(--h-line); background: radial-gradient(130% 150% at 0% 0%, #e9f6ef 0%, rgba(233, 246, 239, 0) 60%), #fff; }
+.demo-verdict .v-ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 1.35rem; flex: 0 0 auto; background: #e0f1e8; color: #1f6b4a; }
+.demo-verdict h2 { font-size: 1.12rem; margin: 0; color: var(--h-ink); }
+.demo-verdict p { margin: 0.28rem 0 0; color: var(--h-muted); font-size: 0.93rem; line-height: 1.5; }
+.demo-verdict.warn { background: radial-gradient(130% 150% at 0% 0%, #fdf4e5 0%, rgba(253, 244, 229, 0) 60%), #fff; }
+.demo-verdict.warn .v-ico { background: #fbecd4; color: #8a5a00; }
+.demo-verdict.flat .v-ico { background: #eef1f6; color: #44566b; }
+.total-anchor { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1rem; background: #f6f8fb; border-bottom: 1px solid var(--h-line); }
+.total-anchor .ta-k { font-weight: 600; color: var(--h-muted); font-size: 0.85rem; }
+.total-anchor .ta-v { font-weight: 700; color: var(--h-ink); font-variant-numeric: tabular-nums; }
+.fund-block { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0.75rem 1rem 1rem; }
+.fund-item { border: 1px solid #dce6f5; border-radius: 12px; padding: 0.7rem 0.85rem; background: #f2f6ff; }
+.fund-item .f-k { font-size: 0.82rem; color: var(--h-muted); font-weight: 600; display: flex; align-items: center; }
+.fund-item .f-v { font-size: 1.15rem; font-weight: 700; color: var(--h-ink); font-variant-numeric: tabular-nums; margin-top: 0.2rem; }
+@media (max-width: 640px) { .fund-block { grid-template-columns: 1fr; } }
+/* Valores contábeis com contraste AAA (verde/vermelho escurecidos) — nunca só cor: há sinal +/− */
+.val-pos { color: #1f6b4a; }
+.val-neg { color: #9e2b25; }
+/* Botões-link acessíveis (foco visível + alvo maior) */
+.linkbtn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); border-radius: 6px; }
+.home-v2 .linkbtn { min-height: 40px; padding: 0.3rem 0.4rem; }
 
 @media (max-width: 640px) {
   .home-hero { padding: 1.3rem 1.15rem; border-radius: 16px; }

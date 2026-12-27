@@ -94,6 +94,19 @@ Fidellis. Clareza não é remover função — é **dosar** quanto do âmago fun
 o quanto, gradativamente, se suaviza. Essa dosagem é uma **decisão medida**, nunca um "achismo de
 simplificar". Aplique isto no passo 4 (Projetar), antes de qualquer corte:
 
+> **A matriz F×A é o PORTÃO de decisão — inegociável e visível.** Nunca decida por reação. Em
+> especial: **o parecer da Ivina é UM sinal de atrito (A), não o veredito.** Ele é medido CONTRA a
+> fidelidade; jamais deixe a reação dela baixar a fidelidade de um elemento de F alto. Rode o time
+> **completo e na ordem do ciclo** — não selecione papéis ad hoc nem faça o trabalho de um papel "no
+> improviso" como líder. Abra toda ativação da skill com a matriz F×A dos elementos em jogo, visível
+> ao PO. (Correção de processo registrada na memória `fidellis-studio-run-discipline`.)
+>
+> **Termos do ofício financeiro/contábil são F=5 — manter + explicar, nunca traduzir/remover.**
+> DRE, DFC, DMPL, balancete, razão, conciliação, competência, provisão etc. são o vocabulário real
+> da profissão; ensiná-los É a inclusão. Degrau 1: preservar o termo + explicação entre parênteses
+> (ex.: "DRE (Demonstração do Resultado — o que entrou e saiu)"). Jargão *acidental* (status em
+> inglês, "aplicativos" vazado do SAP) é F baixo → traduzir. Ver memória `fidellis-domain-terms-keep`.
+
 Para **cada funcionalidade, conceito ou elemento** da tela, o time pontua dois eixos de **1 a 5** e
 registra a nota:
 
