@@ -69,6 +69,7 @@ export default function DemonstracoesPage() {
 
   async function onGenerate() {
     if (!token) return;
+    if (!window.confirm(`Vamos tirar uma foto (snapshot) das demonstrações de ${year}. Ela fica guardada e pode ser assinada depois. Nada do dia a dia muda. Deseja continuar?`)) return;
     setBusy(true);
     try {
       await generateSnapshot(token, year);
@@ -82,6 +83,7 @@ export default function DemonstracoesPage() {
 
   async function onApprove(id: string) {
     if (!token) return;
+    if (!window.confirm(`Ao assinar, você declara que conferiu as demonstrações de ${year}. Fica registrado seu nome e a data, e esta versão passa a valer como prestação oficial — não volta a ser rascunho. Deseja assinar?`)) return;
     setBusy(true);
     try {
       await approveSnapshot(token, id);
@@ -245,6 +247,9 @@ export default function DemonstracoesPage() {
                   <div className="f-v">{brl(seg.restricted.surplus)}</div>
                 </div>
               </div>
+              <p className="muted" style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.84rem' }}>
+                Ex.: o dízimo é <strong>livre</strong> (você usa onde a comunidade precisar); o dinheiro de uma campanha da reforma é <strong>restrito</strong> (só pode ir para a reforma).
+              </p>
             </>
           )}
         </Panel>
@@ -266,8 +271,11 @@ export default function DemonstracoesPage() {
           <p className="muted" style={{ padding: '0.9rem 1rem 0.2rem', margin: 0 }}>
             Aqui você fecha as contas de um ano e gera um comprovante que não pode mais ser alterado — a sua segurança na hora de prestar contas.
           </p>
-          <p className="muted" style={{ padding: '0 1rem 0.6rem', margin: 0, fontSize: '0.84rem' }}>
+          <p className="muted" style={{ padding: '0 1rem 0.3rem', margin: 0, fontSize: '0.84rem' }}>
             Você pode gerar o snapshot (a versão congelada) e exportar os relatórios quando quiser. A assinatura que torna a prestação oficial é feita pelo admin ou pelo conselho fiscal.
+          </p>
+          <p className="muted" style={{ padding: '0 1rem 0.6rem', margin: 0, fontSize: '0.84rem' }}>
+            Depois de gerar, <strong>exporte</strong> e envie ao contador, ou <strong>guarde</strong> para a reunião de prestação de contas.
           </p>
           {snapshots.length === 0 ? (
             <p className="muted" style={{ padding: '0.4rem 1rem 1rem' }}>Ainda não há versão congelada deste ano. Gere um snapshot para guardar estas demonstrações exatamente como estão hoje.</p>

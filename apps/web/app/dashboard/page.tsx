@@ -86,11 +86,7 @@ export default function DashboardPage() {
       <div className="home-hero rise">
         <div>
           <h1>Olá, {firstName} 👋</h1>
-          <p className="home-sub">
-            Este é o painel da sua organização. O botão “Nova cobrança” aqui do lado é o atalho para o que você mais faz. Logo abaixo ficam os números da organização e as áreas do sistema — cada uma explica o que faz, sem jargão.
-          </p>
         </div>
-        <Link className="btn btn-primary" href="/dashboard/cobranca">Nova cobrança</Link>
       </div>
 
       <section className="home-sec rise rise-2">
