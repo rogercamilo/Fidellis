@@ -383,6 +383,38 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .auth-card { width: 100%; max-width: 420px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 1.9rem; }
 .auth-brand { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.35rem; font-weight: 600; font-size: 1.25rem; color: var(--color-text); }
 
+/* Conteúdo só para leitores de tela (acessível, visualmente oculto) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ============================================================
+   Portal do membro — retrofit AAA (medir antes de simplificar)
+   Escopo local: eleva contraste e alvos de toque ao nível AAA
+   SEM alterar os tokens globais (evita regressão nas outras telas).
+   ============================================================ */
+.portal { color: var(--color-text); }
+/* Cinzas informativos a ~7:1 sobre branco (AAA) — rótulos, dicas, datas */
+.portal label,
+.portal .muted,
+.portal .hint { color: #3f536b; }
+/* Microexplicação pedagógica sob rótulos/opções (a "linguagem de comunicação") */
+.portal .field-help { color: #3f536b; font-size: 0.8rem; line-height: 1.4; margin: 0.2rem 0 0; }
+/* Alvos de toque >= 44px (AAA 2.5.5) */
+.portal input,
+.portal select,
+.portal textarea { min-height: 44px; }
+.portal .btn { min-height: 44px; }
+.portal .btn-sm { min-height: 40px; }
+/* Código de pagamento legível (PIX/boleto) — sai de 0.75rem */
+.portal .pay-code { font-size: 0.95rem; line-height: 1.5; }
+.portal .pay-steps { color: #3f536b; font-size: 0.9rem; line-height: 1.5; margin: 0 0 0.6rem; }
+.portal .pay-id { color: #3f536b; font-size: 0.85rem; margin: 0.1rem 0 0.6rem; }
+/* Situação da doação: ponto + rótulo (significado não fica só na cor) */
+.portal .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.portal .status-dot.ok { background: #1a6b3a; }
+.portal .status-dot.warn { background: #a24700; }
+.portal .status-dot.err { background: #a10808; }
+.portal .status-cell { display: inline-flex; align-items: center; gap: 0.45rem; }
+
 /* ---------- Motion ---------- */
 @keyframes riseIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: riseIn 0.2s ease both; }
