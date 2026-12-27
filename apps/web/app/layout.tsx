@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { IBM_Plex_Mono, Inter } from 'next/font/google';
 import './globals.css';
+import { PreviewBootstrap } from './components/PreviewBootstrap';
 
 // Inter aproxima o tipo "72" da SAP (UI). IBM Plex Mono para dados/números tabulares.
 const sans = Inter({
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={`${sans.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body><PreviewBootstrap />{children}</body>
     </html>
   );
 }
