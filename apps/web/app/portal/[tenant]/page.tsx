@@ -5,6 +5,7 @@ import {
   memberGive, memberPledge, portalMe, publicOrganizations, requestMagicLink,
   type DonationCheckout, type EntryType, type PortalData, type PublicOrg,
 } from '../../lib/api';
+import { installPreviewMock } from '../../lib/dev-preview';
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -62,7 +63,11 @@ export default function PortalPage({ params }: { params: { tenant: string } }) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get('token');
+    const sp = new URLSearchParams(window.location.search);
+    // Preview de desenvolvimento (?preview=1): loga direto como membro de exemplo,
+    // sem link mágico nem backend. No-op em produção.
+    const preview = installPreviewMock();
+    const t = sp.get('token') || (preview ? 'preview' : null);
     setToken(t);
     if (t) {
       portalMe(tenant, t)
