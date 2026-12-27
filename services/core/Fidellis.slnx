@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Fidellis.Modules.Accounting/Fidellis.Modules.Accounting.csproj" />
+    <Project Path="src/Modules/Fidellis.Modules.Analytics/Fidellis.Modules.Analytics.csproj" />
     <Project Path="src/Modules/Fidellis.Modules.Audit/Fidellis.Modules.Audit.csproj" />
     <Project Path="src/Modules/Fidellis.Modules.Donations/Fidellis.Modules.Donations.csproj" />
     <Project Path="src/Modules/Fidellis.Modules.Finance/Fidellis.Modules.Finance.csproj" />

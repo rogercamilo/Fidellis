@@ -73,7 +73,7 @@ public static class TeamEndpoints
 
         // Cria um convite (e-mail + papel). E-mail já existente vira membership direto (Q2).
         g.MapPost("/invitations", async (
-            InviteRequest req, ITenantContext tenant, ICurrentUser user, InvitationService inv, IAuditLog audit, CancellationToken ct) =>
+            InviteRequest req, ITenantContext tenant, ICurrentUser user, InvitationService inv, IAuditLog audit, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
             if (!tenant.HasTenant) return Results.BadRequest(new { error = "Nenhum tenant no request." });
             if (!FinanceRoles.CanInvite(user.Role))
@@ -86,6 +86,7 @@ public static class TeamEndpoints
                 await audit.RecordAsync(
                     result.Outcome == InviteOutcome.MemberAdded ? "member.added" : "invitation.created",
                     "invitation", $"{req.Email.Trim().ToLowerInvariant()}:{req.Role}");
+                await analytics.EmitAsync("team.invite_sent", ct: ct);
                 return Results.Ok(new { outcome = result.Outcome.ToString(), invitation = result.Invitation });
             }
             catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
@@ -121,7 +122,7 @@ public static class TeamEndpoints
 
         // Conclui/pula a etapa 2 do onboarding (marca a flag; a saída do bootstrap segue derivada).
         g.MapPost("/onboarding/complete", async (
-            ITenantContext tenant, ICurrentUser user, InvitationService inv, IAuditLog audit, CancellationToken ct) =>
+            ITenantContext tenant, ICurrentUser user, InvitationService inv, IAuditLog audit, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
             if (!tenant.HasTenant) return Results.BadRequest(new { error = "Nenhum tenant no request." });
             if (!FinanceRoles.CanInvite(user.Role))
@@ -130,6 +131,7 @@ public static class TeamEndpoints
             if (tenantId == Guid.Empty) return Results.NotFound();
             var status = await inv.CompleteOnboardingAsync(tenantId, ct);
             await audit.RecordAsync("onboarding.completed", "tenant", tenant.TenantId);
+            await analytics.EmitAsync("onboarding.completed", ct: ct);
             return Results.Ok(status);
         });
     }

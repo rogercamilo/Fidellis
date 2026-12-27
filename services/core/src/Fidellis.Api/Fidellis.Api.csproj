@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Modules\Fidellis.Modules.Finance\Fidellis.Modules.Finance.csproj" />
     <ProjectReference Include="..\Modules\Fidellis.Modules.Accounting\Fidellis.Modules.Accounting.csproj" />
     <ProjectReference Include="..\Modules\Fidellis.Modules.Reporting\Fidellis.Modules.Reporting.csproj" />
+    <ProjectReference Include="..\Modules\Fidellis.Modules.Analytics\Fidellis.Modules.Analytics.csproj" />
     <ProjectReference Include="..\Modules\Fidellis.Modules.Audit\Fidellis.Modules.Audit.csproj" />
   </ItemGroup>
 

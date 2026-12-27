@@ -31,12 +31,13 @@ public static class CashSessionEndpoints
         });
 
         g.MapPost("/open", async (
-            OpenCashSessionRequest req, CashSessionService sessions, ICurrentUser user, CancellationToken ct) =>
+            OpenCashSessionRequest req, CashSessionService sessions, ICurrentUser user, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
             if (user.UserId is not { } uid) return Results.BadRequest(new { error = "Usuário do request não identificado." });
             try
             {
                 var s = await sessions.OpenAsync(req.AccountId, uid, req.EventLabel, ct);
+                await analytics.EmitAsync("entry.cash_session_opened", ct: ct);
                 return Results.Created($"/api/finance/cash-sessions/{s.Id}",
                     new CashSessionDto(s.Id, s.AccountId, s.EventLabel, s.Status, s.CountedAmount, s.OpenedBy, s.ConfirmedBy, s.ClosedAt, s.DepositedMovementId));
             }
@@ -44,7 +45,7 @@ public static class CashSessionEndpoints
         });
 
         g.MapPost("/{id:guid}/close", async (
-            Guid id, CloseCashSessionRequest req, CashSessionService sessions, ICurrentUser user, CancellationToken ct) =>
+            Guid id, CloseCashSessionRequest req, CashSessionService sessions, ICurrentUser user, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
             if (user.UserId is not { } uid) return Results.BadRequest(new { error = "Usuário do request não identificado." });
             try
@@ -53,6 +54,7 @@ public static class CashSessionEndpoints
                     .Select(l => new CashEntryLine(l.EntryType, l.Amount, l.CostCenterId, l.ProjectId, l.FundId))
                     .ToList();
                 var s = await sessions.CloseAsync(id, req.CountedAmount, uid, lines, ct);
+                await analytics.EmitAsync("entry.cash_session_closed", new Dictionary<string, object?> { ["discriminated"] = lines is { Count: > 0 } }, ct);
                 return Results.Ok(new CashSessionDto(s.Id, s.AccountId, s.EventLabel, s.Status, s.CountedAmount, s.OpenedBy, s.ConfirmedBy, s.ClosedAt, s.DepositedMovementId));
             }
             catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
