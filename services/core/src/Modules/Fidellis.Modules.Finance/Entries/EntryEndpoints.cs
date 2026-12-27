@@ -20,7 +20,7 @@ public static class EntryEndpoints
         var g = app.MapGroup("/api/finance/entries").WithTags("Finance/Entries").AddEndpointFilter<FinanceWriteFilter>();
 
         g.MapPost("/", async (
-            ManualEntryRequest req, ManualEntryService entries, ITenantContext tenant, ICurrentUser user, IAuditLog audit, CancellationToken ct) =>
+            ManualEntryRequest req, ManualEntryService entries, ITenantContext tenant, ICurrentUser user, IAuditLog audit, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
             if (!tenant.HasTenant) return Results.BadRequest(new { error = "Nenhum tenant no request." });
             if (!FinanceRoles.CanLaunch(user.Role))
@@ -32,6 +32,7 @@ public static class EntryEndpoints
                     req.TreasuryAccountId, req.Amount, req.DonorName, req.DonorEmail, req.DonorDocument,
                     req.CostCenterId, req.ProjectId, req.FundId, req.OccurredAt, req.EntryType), ct);
                 await audit.RecordAsync("entry.manual_created", "donation", e.Id.ToString());
+                await analytics.EmitAsync("entry.manual_created", new Dictionary<string, object?> { ["entry_type"] = req.EntryType }, ct);
                 return Results.Created($"/api/finance/entries/{e.Id}",
                     new { id = e.Id, amount = e.Amount, source = e.Source, status = e.Status });
             }

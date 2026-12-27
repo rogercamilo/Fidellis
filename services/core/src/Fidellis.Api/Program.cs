@@ -2,6 +2,7 @@ using Fidellis.Api.Auth;
 using Fidellis.Infrastructure;
 using Fidellis.Infrastructure.Provisioning;
 using Fidellis.Modules.Accounting;
+using Fidellis.Modules.Analytics;
 using Fidellis.Modules.Audit;
 using Fidellis.Modules.Donations;
 using Fidellis.Modules.Finance;
@@ -55,7 +56,8 @@ builder.Services
     .AddFinanceModule()
     .AddAccountingModule()
     .AddReportingModule()
-    .AddAuditModule();
+    .AddAuditModule()
+    .AddAnalyticsModule();
 
 // Motor de recorrência/dunning: opções do ambiente + worker (desligado em testes/CI via BILLING_ENABLED=false).
 var billingOptions = new BillingOptions
@@ -109,6 +111,9 @@ await using (var scope = app.Services.CreateAsyncScope())
         var provisioner = scope.ServiceProvider.GetRequiredService<ISchemaProvisioner>();
         await provisioner.EnsureCatalogAsync();
         await provisioner.EnsureAllTenantsAsync();
+
+        // Schema global de analytics (DDL idempotente, independente do EF).
+        await scope.ServiceProvider.GetRequiredService<AnalyticsSchema>().EnsureAsync();
     }
     catch (Exception ex)
     {
@@ -174,6 +179,7 @@ app.MapFinanceModule();
 app.MapAccountingModule();
 app.MapReportingModule();
 app.MapAuditModule();
+app.MapAnalyticsModule();
 
 app.Run();
 

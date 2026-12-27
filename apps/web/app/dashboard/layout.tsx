@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '../components/AppShell';
+import { ScreenTracker } from '../components/ScreenTracker';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <>
+      <ScreenTracker />
+      <AppShell>{children}</AppShell>
+    </>
+  );
 }

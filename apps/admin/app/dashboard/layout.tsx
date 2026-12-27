@@ -1,0 +1,67 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { superadminMe } from '../lib/api';
+import { clearToken, getToken } from '../lib/session';
+
+const NAV = [
+  { href: '/dashboard', label: 'Visão geral' },
+  { href: '/dashboard/analytics', label: 'Analytics' },
+];
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [email, setEmail] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!getToken()) {
+      router.replace('/login');
+      return;
+    }
+    superadminMe()
+      .then((me) => {
+        setEmail(me.email);
+        setReady(true);
+      })
+      .catch(() => {
+        clearToken();
+        router.replace('/login');
+      });
+  }, [router]);
+
+  function logout() {
+    clearToken();
+    router.replace('/login');
+  }
+
+  if (!ready) return null;
+
+  return (
+    <div className="shell">
+      <aside className="sidenav">
+        <div className="brand"><span className="dot">F</span> Fidellis Admin</div>
+        <nav>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={`navlink${pathname === n.href ? ' active' : ''}`}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <span className="pill">super-admin</span>
+          <div>
+            <span className="who">{email}</span>
+            <button className="linkbtn" onClick={logout} style={{ marginLeft: 16 }}>Sair</button>
+          </div>
+        </header>
+        <main className="content">{children}</main>
+      </div>
+    </div>
+  );
+}
