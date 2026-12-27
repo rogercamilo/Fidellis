@@ -45,12 +45,45 @@ const receipts = [
   { id: 'r2', number: '2026/000124', donorName: 'Carlos Mendes', amount: 450, issuedAt: '2026-11-18T10:05:00Z' },
 ];
 
+// ---- Demonstrações contábeis (DRE/Balanço/DFC/DMPL + segregação) ----
+const line = (code: string, name: string, balance: number) => ({ code, name, balance });
+const reportIncome = {
+  year: 2026, revenues: 48230.5, expenses: 31120, surplus: 17110.5,
+  revenueLines: [line('3.1', 'Dízimos', 28400), line('3.2', 'Ofertas', 11830.5), line('3.3', 'Doações', 8000)],
+  expenseLines: [line('4.1', 'Pastoral e missões', 14200), line('4.2', 'Manutenção', 9920), line('4.3', 'Administrativas', 7000)],
+};
+const reportBalanceSheet = {
+  year: 2026, assets: 62110.5, liabilities: 5000, equityAccounts: 40000, surplus: 17110.5,
+  totalLiabilitiesAndEquity: 62110.5, balanced: true,
+  assetLines: [line('1.1', 'Caixa e bancos', 52110.5), line('1.2', 'A receber', 10000)],
+  liabilityLines: [line('2.1', 'A pagar', 5000)],
+  equityLines: [line('2.3', 'Patrimônio social', 40000)],
+};
+const block = (revenues: number, expenses: number) => ({ revenues, expenses, surplus: revenues - expenses });
+const reportSegregated = { year: 2026, free: block(32000, 22000), restricted: block(16230.5, 9120), total: block(48230.5, 31120) };
+const reportDmpl = { year: 2026, openingEquity: 40000, surplus: 17110.5, closingEquity: 57110.5, freeSurplus: 10000, restrictedSurplus: 7110.5 };
+const reportCashFlow = { year: 2026, openingCash: 38000, inflows: 48230.5, outflows: 34120, netCash: 14110.5, closingCash: 52110.5 };
+const snapshots = [
+  { id: 's1', year: 2026, quarter: null, status: 'draft', hash: 'a1b2c3d4e5f6', generatedBy: 'Equipe Demo', approvedBy: null, approvedAt: null, createdAt: '2026-12-20T10:00:00Z' },
+];
+
 let installed = false;
 
+const PREVIEW_KEY = 'fidellis.preview';
+
+// Persiste o demo mode: uma vez ativado por ?preview=1, segue valendo em reloads e
+// navegação (os <Link> do shell perdem a query). ?preview=0 desliga.
 function isPreview(): boolean {
   if (process.env.NODE_ENV === 'production') return false;
   if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('preview') === '1';
+  const flag = new URLSearchParams(window.location.search).get('preview');
+  try {
+    if (flag === '0') { localStorage.removeItem(PREVIEW_KEY); return false; }
+    if (flag === '1') { localStorage.setItem(PREVIEW_KEY, '1'); return true; }
+    return localStorage.getItem(PREVIEW_KEY) === '1';
+  } catch {
+    return flag === '1';
+  }
 }
 
 /** Ativa o demo mode (idempotente): semeia sessão + patcha fetch. Só age em dev + ?preview=1. */
@@ -94,6 +127,14 @@ export function installPreviewMock(): boolean {
     if (url.includes('/api/crm/donors')) return json(donors);
     if (/\/receipts(\?|$|\/)/.test(url)) return json(receipts);
     if (url.includes('/organizations')) return json(myOrgs);
+
+    // Demonstrações — "income-segregated" contém "income"; testar primeiro.
+    if (url.includes('/reports/income-segregated')) return json(reportSegregated);
+    if (url.includes('/reports/income')) return json(reportIncome);
+    if (url.includes('/reports/balance-sheet')) return json(reportBalanceSheet);
+    if (url.includes('/reports/dmpl')) return json(reportDmpl);
+    if (url.includes('/reports/cashflow')) return json(reportCashFlow);
+    if (url.includes('/reports/snapshots')) return json(snapshots);
 
     // Qualquer outra rota do BFF: default seguro (lista vazia) — as telas tratam .catch.
     if (url.includes('/api/') || url.includes('/auth/')) return json([]);
