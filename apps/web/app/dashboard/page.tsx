@@ -32,7 +32,7 @@ const APPS: { label: string; blurb: string; mod: string; items: { href: string; 
     mod: 'mod-con',
     items: [
       { href: '/dashboard/contabilidade', title: 'Balancete & razão', sub: 'Contas e lançamentos', ico: '≡' },
-      { href: '/dashboard/demonstracoes', title: 'Demonstrações', sub: 'DRE, Balanço, DFC, DMPL', ico: '▦' },
+      { href: '/dashboard/demonstracoes', title: 'Demonstrações', sub: 'Relatórios do resultado e do patrimônio (DRE, Balanço, DFC, DMPL)', ico: '▦' },
     ],
   },
   {
@@ -42,10 +42,18 @@ const APPS: { label: string; blurb: string; mod: string; items: { href: string; 
     items: [
       { href: '/dashboard/doadores', title: 'Doadores', sub: 'CRM e relacionamento', ico: '☺' },
       { href: '/dashboard/relatorios', title: 'Relatórios', sub: 'Dashboards da rede', ico: '◔' },
-      { href: '/dashboard/auditoria', title: 'Auditoria', sub: 'Trilha e LGPD', ico: '❖' },
+      { href: '/dashboard/auditoria', title: 'Auditoria', sub: 'Histórico de quem fez o quê e proteção de dados (trilha e LGPD)', ico: '❖' },
       { href: '/dashboard/configuracoes', title: 'Configurações', sub: 'Organização e equipe', ico: '⚙' },
     ],
   },
+];
+
+/** "Por onde começar" — a jornada real de quem abre o caixa: registrar o que entrou → ver de quem veio
+ *  → entregar o comprovante. Verbos (o que fazer), não substantivos (onde mora). */
+const START = [
+  { href: '/dashboard/caixa', mod: 'mod-fin', ico: '➕', num: '1', title: 'Registrar uma entrada', sub: 'Lance uma oferta, dízimo ou doação que já chegou.' },
+  { href: '/dashboard/doadores', mod: 'mod-ges', ico: '👥', num: '2', title: 'Ver quem doou', sub: 'As pessoas que já contribuíram com a sua comunidade.' },
+  { href: '/dashboard/recibos', mod: 'mod-con', ico: '🧾', num: '3', title: 'Emitir um recibo', sub: 'Gere o comprovante de quem contribuiu.' },
 ];
 
 export default function DashboardPage() {
@@ -67,10 +75,10 @@ export default function DashboardPage() {
 
   const firstName = (session?.user.displayName ?? session?.user.email ?? '').split(' ')[0] || 'bem-vindo';
   const kpis = [
-    { label: 'Arrecadado', cur: 'R$', value: brl(overview?.totalRaised ?? 0), meaning: 'Total que entrou na sua organização.', accent: '#0a8a64' },
-    { label: 'Recibos emitidos', value: String(receipts.length), meaning: 'Comprovantes gerados para quem contribuiu.', accent: '#0a62cf' },
-    { label: 'Recorrências ativas', value: String(overview?.activeRecurring ?? 0), meaning: 'Dízimos e apoios que se repetem todo mês.', accent: '#6a46e0' },
-    { label: 'Unidades', value: String(orgs.length), meaning: 'Comunidades que você administra.', accent: '#e76500' },
+    { label: 'Arrecadado', cur: 'R$', value: brl(overview?.totalRaised ?? 0), meaning: 'Tudo que já entrou, somado desde o início — não só deste mês.', accent: '#0a8a64' },
+    { label: 'Recibos emitidos', value: String(receipts.length), meaning: 'Total de comprovantes já gerados, desde o início.', accent: '#0a62cf' },
+    { label: 'Recorrências ativas', value: String(overview?.activeRecurring ?? 0), meaning: 'Dízimos e apoios ativos agora, que se repetem todo mês.', accent: '#6a46e0' },
+    { label: 'Unidades', value: String(orgs.length), meaning: 'Comunidades que você administra hoje.', accent: '#e76500' },
   ];
 
   return (
@@ -79,7 +87,7 @@ export default function DashboardPage() {
         <div>
           <h1>Olá, {firstName} 👋</h1>
           <p className="home-sub">
-            Este é o painel da sua organização. Comece conferindo os números abaixo ou abra um dos aplicativos — cada tela explica o que faz, sem jargão.
+            Este é o painel da sua organização. O botão “Nova cobrança” aqui do lado é o atalho para o que você mais faz. Logo abaixo ficam os números da organização e as áreas do sistema — cada uma explica o que faz, sem jargão.
           </p>
         </div>
         <Link className="btn btn-primary" href="/dashboard/cobranca">Nova cobrança</Link>
@@ -87,8 +95,31 @@ export default function DashboardPage() {
 
       <section className="home-sec rise rise-2">
         <div className="home-sec-head">
+          <h2>Por onde começar</h2>
+          <p>Três passos simples pra dar os primeiros. Pode começar por qualquer um — cada tela explica tudo pelo caminho.</p>
+        </div>
+        <div className="home-start">
+          {START.map((s) => (
+            <Link className={`start-card ${s.mod}`} href={s.href} key={s.href}>
+              <div className="s-ico" aria-hidden>{s.ico}</div>
+              <div className="s-num" aria-hidden>{s.num}</div>
+              <div className="s-title">{s.title}</div>
+              <div className="s-sub">{s.sub}</div>
+              <div className="s-arrow" aria-hidden>→</div>
+            </Link>
+          ))}
+        </div>
+        <Link className="start-wide" href="/dashboard/cobranca">
+          <span className="w-ico" aria-hidden>📣</span>
+          <span><span className="w-title">Pedir uma contribuição</span> <span className="w-sub">— crie uma cobrança ou uma campanha de doação.</span></span>
+          <span className="w-arrow" aria-hidden>→</span>
+        </Link>
+      </section>
+
+      <section className="home-sec rise rise-3">
+        <div className="home-sec-head">
           <h2>Indicadores</h2>
-          <p>Os números-chave da sua organização neste período.</p>
+          <p>Os números-chave da sua organização, somados desde o início.</p>
         </div>
         <div className="home-kpis">
           {kpis.map((k) => (
@@ -101,8 +132,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <p className="home-bridge rise rise-3">Todas as áreas — quando quiser ir além dos primeiros passos, está tudo aqui, organizado por assunto.</p>
+
       {APPS.map((group, gi) => (
-        <section className={`home-sec rise rise-${gi + 3}`} key={group.label}>
+        <section className={`home-sec rise rise-${gi + 4}`} key={group.label}>
           <div className="home-sec-head">
             <h2>{group.label}</h2>
             <p>{group.blurb}</p>
@@ -124,7 +157,7 @@ export default function DashboardPage() {
       <GuidedTour
         steps={[
           { title: 'Navegue por módulos', body: 'Use o menu à esquerda para acessar Financeiro, Contabilidade, Gestão e as Configurações da sua organização.' },
-          { title: 'Comece pelos indicadores', body: 'Os blocos no topo mostram os números-chave. Clique em um aplicativo para abrir a tela correspondente.' },
+          { title: 'Comece por aqui', body: 'Os três cartões do bloco “Por onde começar” são os primeiros passos de quem está chegando. Clique em um e a tela te guia.' },
           { title: 'Tudo em linguagem simples', body: 'Cada tela explica o que faz logo abaixo do título. Você não precisa ser contador para operar o Fidellis.' },
         ]}
       />
