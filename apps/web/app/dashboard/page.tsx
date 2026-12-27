@@ -10,10 +10,13 @@ import {
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Aplicativos por módulo — tiles do launchpad. Ícone é um glifo simples (placeholder do icon set). */
-const APPS: { label: string; items: { href: string; title: string; sub: string; ico: string }[] }[] = [
+/** Aplicativos por módulo — cartões do launchpad. `mod` dá o acento de cor por módulo; `sub` em
+ *  linguagem clara (pedagogia). Ícone é um glifo simples (placeholder do icon set). */
+const APPS: { label: string; blurb: string; mod: string; items: { href: string; title: string; sub: string; ico: string }[] }[] = [
   {
     label: 'Financeiro',
+    blurb: 'Entradas, saídas e o dinheiro no caixa.',
+    mod: 'mod-fin',
     items: [
       { href: '/dashboard/cobranca', title: 'Cobrança', sub: 'Gerar cobranças e doações', ico: '↗' },
       { href: '/dashboard/receber', title: 'Contas a receber', sub: 'Promessas e recebíveis', ico: '⇊' },
@@ -25,6 +28,8 @@ const APPS: { label: string; items: { href: string; title: string; sub: string; 
   },
   {
     label: 'Contabilidade',
+    blurb: 'Os registros e as demonstrações que o contador assina.',
+    mod: 'mod-con',
     items: [
       { href: '/dashboard/contabilidade', title: 'Balancete & razão', sub: 'Contas e lançamentos', ico: '≡' },
       { href: '/dashboard/demonstracoes', title: 'Demonstrações', sub: 'DRE, Balanço, DFC, DMPL', ico: '▦' },
@@ -32,6 +37,8 @@ const APPS: { label: string; items: { href: string; title: string; sub: string; 
   },
   {
     label: 'Gestão',
+    blurb: 'Pessoas, relatórios e as configurações da instituição.',
+    mod: 'mod-ges',
     items: [
       { href: '/dashboard/doadores', title: 'Doadores', sub: 'CRM e relacionamento', ico: '☺' },
       { href: '/dashboard/relatorios', title: 'Relatórios', sub: 'Dashboards da rede', ico: '◔' },
@@ -58,47 +65,56 @@ export default function DashboardPage() {
     reportingOverview(t).then(setOverview).catch(() => {});
   }, []);
 
+  const firstName = (session?.user.displayName ?? session?.user.email ?? '').split(' ')[0] || 'bem-vindo';
   const kpis = [
-    { label: 'Arrecadado', value: `R$ ${brl(overview?.totalRaised ?? 0)}`, foot: 'Total recebido na rede' },
-    { label: 'Recibos emitidos', value: String(receipts.length), foot: 'No período' },
-    { label: 'Recorrências ativas', value: String(overview?.activeRecurring ?? 0), foot: 'Dízimos e apoios mensais' },
-    { label: 'Unidades', value: String(orgs.length), foot: 'Matriz e filiais' },
+    { label: 'Arrecadado', cur: 'R$', value: brl(overview?.totalRaised ?? 0), meaning: 'Total que entrou na sua organização.', accent: '#0a8a64' },
+    { label: 'Recibos emitidos', value: String(receipts.length), meaning: 'Comprovantes gerados para quem contribuiu.', accent: '#0a62cf' },
+    { label: 'Recorrências ativas', value: String(overview?.activeRecurring ?? 0), meaning: 'Dízimos e apoios que se repetem todo mês.', accent: '#6a46e0' },
+    { label: 'Unidades', value: String(orgs.length), meaning: 'Comunidades que você administra.', accent: '#e76500' },
   ];
 
   return (
-    <>
-      <div className="page-head rise">
+    <div className="home-v2">
+      <div className="home-hero rise">
         <div>
-          <h1>Início</h1>
-          <p className="subtitle">
-            Olá, {session?.user.displayName ?? session?.user.email ?? 'bem-vindo'} — este é o painel da sua organização.
+          <h1>Olá, {firstName} 👋</h1>
+          <p className="home-sub">
+            Este é o painel da sua organização. Comece conferindo os números abaixo ou abra um dos aplicativos — cada tela explica o que faz, sem jargão.
           </p>
         </div>
         <Link className="btn btn-primary" href="/dashboard/cobranca">Nova cobrança</Link>
       </div>
 
-      <section className="lp-section rise rise-2">
-        <h2 className="lp-section-title">Indicadores</h2>
-        <div className="tile-grid">
+      <section className="home-sec rise rise-2">
+        <div className="home-sec-head">
+          <h2>Indicadores</h2>
+          <p>Os números-chave da sua organização neste período.</p>
+        </div>
+        <div className="home-kpis">
           {kpis.map((k) => (
-            <div className="tile tile-kpi" key={k.label}>
-              <div className="tile-label">{k.label}</div>
-              <div className="tile-value">{k.value}</div>
-              <div className="tile-foot">{k.foot}</div>
+            <div className="home-kpi" key={k.label} style={{ ['--kpi' as string]: k.accent }}>
+              <div className="k-label">{k.label}</div>
+              <div className="k-value">{k.cur && <span className="cur">{k.cur}</span>}{k.value}</div>
+              <div className="k-meaning">{k.meaning}</div>
             </div>
           ))}
         </div>
       </section>
 
       {APPS.map((group, gi) => (
-        <section className={`lp-section rise rise-${gi + 3}`} key={group.label}>
-          <h2 className="lp-section-title">{group.label}</h2>
-          <div className="tile-grid">
+        <section className={`home-sec rise rise-${gi + 3}`} key={group.label}>
+          <div className="home-sec-head">
+            <h2>{group.label}</h2>
+            <p>{group.blurb}</p>
+          </div>
+          <div className={`home-apps ${group.mod}`}>
             {group.items.map((app) => (
-              <Link className="tile tile-app" href={app.href} key={app.href}>
-                <div className="tile-ico" aria-hidden>{app.ico}</div>
-                <div className="tile-title">{app.title}</div>
-                <div className="tile-sub">{app.sub}</div>
+              <Link className="home-app" href={app.href} key={app.href}>
+                <div className="a-ico" aria-hidden>{app.ico}</div>
+                <div className="a-body">
+                  <div className="a-title">{app.title}</div>
+                  <div className="a-sub">{app.sub}</div>
+                </div>
               </Link>
             ))}
           </div>
@@ -112,6 +128,6 @@ export default function DashboardPage() {
           { title: 'Tudo em linguagem simples', body: 'Cada tela explica o que faz logo abaixo do título. Você não precisa ser contador para operar o Fidellis.' },
         ]}
       />
-    </>
+    </div>
   );
 }

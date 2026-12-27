@@ -387,6 +387,74 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ============================================================
+   Início (dashboard) — linguagem própria Fidellis v1
+   Transformação visível: acolhedor, claro, digno, moderno —
+   riqueza de ERP com clareza Apple. Escopo .home-v2 (não altera
+   outras telas). Pedagogia embutida + AAA (contraste, foco, 44px).
+   ============================================================ */
+.home-v2 { --h-ink: #16263a; --h-muted: #44566b; --h-line: #e4e8ee; }
+
+/* Hero acolhedor */
+.home-hero {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+  padding: 1.7rem 1.8rem; border-radius: 20px; margin-bottom: 1.6rem;
+  background:
+    radial-gradient(130% 150% at 0% 0%, #eaf2ff 0%, rgba(234, 242, 255, 0) 55%),
+    linear-gradient(135deg, #ffffff 0%, #f6f9fc 100%);
+  border: 1px solid var(--h-line); box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04);
+}
+.home-hero h1 { font-size: 1.75rem; line-height: 1.12; margin: 0; color: var(--h-ink); letter-spacing: -0.015em; }
+.home-hero .home-sub { margin: 0.55rem 0 0; color: var(--h-muted); font-size: 1rem; max-width: 52ch; line-height: 1.5; }
+.home-hero .btn { min-height: 46px; border-radius: 12px; padding-left: 1.25rem; padding-right: 1.25rem; }
+
+/* Seções com subtítulo pedagógico */
+.home-sec { margin-bottom: 1.7rem; }
+.home-sec-head { margin: 0 0 0.9rem; }
+.home-sec-head h2 { font-size: 1.05rem; font-weight: 700; color: var(--h-ink); margin: 0; letter-spacing: -0.005em; }
+.home-sec-head p { margin: 0.18rem 0 0; color: var(--h-muted); font-size: 0.88rem; }
+
+/* Indicadores — cartões com acento, número grande e significado em linguagem clara */
+.home-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(214px, 1fr)); gap: 1rem; }
+.home-kpi {
+  position: relative; overflow: hidden; background: #fff; border: 1px solid var(--h-line);
+  border-radius: 16px; padding: 1.15rem 1.2rem 1.2rem; box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04);
+}
+.home-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--kpi, #0070f2); }
+.home-kpi .k-label { color: var(--h-muted); font-size: 0.86rem; font-weight: 600; }
+.home-kpi .k-value { font-size: 2.05rem; font-weight: 700; color: var(--h-ink); font-variant-numeric: tabular-nums; margin-top: 0.3rem; letter-spacing: -0.02em; line-height: 1.1; }
+.home-kpi .k-value .cur { font-size: 0.95rem; font-weight: 600; color: var(--h-muted); margin-right: 0.25rem; }
+.home-kpi .k-meaning { color: var(--h-muted); font-size: 0.82rem; margin-top: 0.45rem; line-height: 1.4; }
+
+/* Aplicativos — cartões com chip de ícone colorido por módulo, alvo >=44px, hover com elevação */
+.home-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 1rem; }
+.home-app {
+  display: flex; gap: 0.9rem; align-items: flex-start; min-height: 78px;
+  background: #fff; border: 1px solid var(--h-line); border-radius: 16px; padding: 1.05rem 1.15rem;
+  box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04);
+  transition: box-shadow 0.16s, transform 0.08s, border-color 0.16s;
+}
+a.home-app:hover { text-decoration: none; box-shadow: 0 10px 26px rgba(16, 36, 61, 0.11); transform: translateY(-2px); border-color: #d4dae3; }
+a.home-app:active { transform: translateY(0); }
+a.home-app:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.4); }
+.home-app .a-ico {
+  width: 46px; height: 46px; flex: 0 0 auto; border-radius: 13px; display: grid; place-items: center;
+  font-size: 1.25rem; background: var(--app-soft, #ebf3ff); color: var(--app-ink, #0070f2);
+}
+.home-app .a-body { min-width: 0; }
+.home-app .a-title { font-weight: 700; color: var(--h-ink); font-size: 1rem; }
+.home-app .a-sub { color: var(--h-muted); font-size: 0.84rem; margin-top: 0.18rem; line-height: 1.38; }
+
+/* Acentos por módulo (identidade visual que ajuda a orientação) */
+.mod-fin { --app-soft: #e9f1ff; --app-ink: #0a62cf; }
+.mod-con { --app-soft: #efeafc; --app-ink: #6a46e0; }
+.mod-ges { --app-soft: #e4f6ee; --app-ink: #0a8a64; }
+
+@media (max-width: 640px) {
+  .home-hero { padding: 1.3rem 1.15rem; border-radius: 16px; }
+  .home-hero h1 { font-size: 1.45rem; }
+}
+
+/* ============================================================
    Portal do membro — retrofit AAA (medir antes de simplificar)
    Escopo local: eleva contraste e alvos de toque ao nível AAA
    SEM alterar os tokens globais (evita regressão nas outras telas).
