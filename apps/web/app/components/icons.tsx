@@ -1,0 +1,115 @@
+// Ícones SVG inline, reusáveis. Regra do estúdio: NUNCA emoji na interface — usar ícones de verdade.
+// Padrão: `currentColor` (herda a cor do contexto, funciona em tema claro/escuro e alto contraste),
+// `aria-hidden` (o significado vem sempre do texto ao lado; o ícone nunca é o único canal).
+import type { SVGProps } from 'react';
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+function base({ size = 20, ...props }: IconProps) {
+  return {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+    focusable: false,
+    ...props,
+  };
+}
+
+/** Banco — prédio com colunas. */
+export function IconBank(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 9l9-5 9 5" />
+      <path d="M4 9h16v2H4z" />
+      <path d="M6 11v6M10 11v6M14 11v6M18 11v6" />
+      <path d="M3 20h18" />
+    </svg>
+  );
+}
+
+/** Caixa (dinheiro físico) — cédula com moeda. */
+export function IconCash(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M5 9v6M19 9v6" />
+    </svg>
+  );
+}
+
+/** Atenção — triângulo de alerta. */
+export function IconWarning(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </svg>
+  );
+}
+
+/** Crítico — octógono (sinal de parada), para posição crítica. */
+export function IconCritical(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M8.5 2.5h7L21.5 8.5v7L15.5 21.5h-7L2.5 15.5v-7z" />
+      <path d="M12 8v4" />
+      <path d="M12 16h.01" />
+    </svg>
+  );
+}
+
+/**
+ * Sparkline — minigráfico de linha (90 dias de projeção). Decorativo:
+ * `aria-hidden` sempre (a informação textual vive no número + frase + tabela).
+ * Cor por severidade via a prop `color`. Não renderiza com < 2 pontos.
+ */
+export function Sparkline({
+  values,
+  color = 'currentColor',
+  width = 140,
+  height = 48,
+}: {
+  values: number[];
+  color?: string;
+  width?: number;
+  height?: number;
+}) {
+  if (!values || values.length < 2) return null;
+  const pad = 4;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const stepX = (width - pad * 2) / (values.length - 1);
+  const pts = values.map((v, i) => {
+    const x = pad + i * stepX;
+    // valor alto -> topo (y pequeno)
+    const y = pad + (1 - (v - min) / span) * (height - pad * 2);
+    return [x, y] as const;
+  });
+  const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${height - pad} L${pts[0][0].toFixed(1)},${height - pad} Z`;
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg
+      className="tes-spark"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={area} fill={color} opacity={0.12} />
+      <path d={line} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r={3} fill={color} />
+    </svg>
+  );
+}
