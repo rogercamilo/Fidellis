@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PageHeader } from '../../components/Fiori';
 import { OrganizationPicker } from '../../components/OrganizationPicker';
 import { Panel } from '../../components/Panel';
+import { TermHint } from '../../components/TermHint';
+import { IconBank, IconCash, IconCritical, IconWarning, Sparkline } from '../../components/icons';
 import {
   createTreasuryAccount, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
   type CashFlowProjection, type LoginResult, type TreasuryAccount,
@@ -13,31 +16,82 @@ import {
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const brlShort = (n: number) => n.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 
+// Mensagens de erro em linguagem clara (público não-técnico).
+const ERR = {
+  session: 'Sua sessão expirou. Entre de novo para continuar.',
+  accountFields: 'Escolha a unidade e dê um nome à conta antes de criar.',
+  transferFields: 'Diga de qual conta tirar, para qual conta colocar e qual valor transferir.',
+  sameAccount: 'A conta de origem e a de destino são a mesma. Escolha contas diferentes.',
+  load: 'Não conseguimos carregar as contas agora. Verifique a conexão e tente de novo.',
+  generic: 'Algo deu errado e a ação não foi concluída. Tente de novo em instantes.',
+};
+
+type HeroMode = 'empty' | 'single' | 'list' | 'crowded';
+function heroMode(n: number): HeroMode {
+  if (n === 0) return 'empty';
+  if (n === 1) return 'single';
+  if (n <= 6) return 'list';
+  return 'crowded';
+}
+
+type Severity = 'ok' | 'warn' | 'critical';
+function treasurySeverity(consolidated: number, cf: CashFlowProjection[]): Severity {
+  const sorted = [...cf].sort((a, b) => a.horizonDays - b.horizonDays);
+  const first = sorted[0];
+  const anyNegative = sorted.some((c) => c.projected < 0);
+  if (consolidated < 0) return 'critical';
+  if (first && first.projected < 0) return 'critical';
+  const cushion = consolidated * 0.1;
+  if (anyNegative || sorted.some((c) => c.projected < cushion)) return 'warn';
+  return 'ok';
+}
+
+function projectionSentence(consolidated: number, cf: CashFlowProjection[]): string {
+  const sorted = [...cf].sort((a, b) => a.horizonDays - b.horizonDays);
+  const t = sorted.find((c) => c.projected < consolidated * 0.1);
+  if (!t) return 'Pelo que entra e sai, seu dinheiro deve se manter saudável nos próximos meses.';
+  const when = `daqui a ${t.horizonDays} dias`;
+  return t.projected < 0
+    ? `Pelo que entra e sai, o dinheiro deve acabar ${when}. Vale agir antes.`
+    : `Pelo que entra e sai, seu dinheiro deve durar, mas ${when} pode apertar.`;
+}
+
 export default function TesourariaPage() {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<TreasuryAccount[]>([]);
   const [consolidated, setConsolidated] = useState(0);
   const [cashflow, setCashflow] = useState<CashFlowProjection[]>([]);
+  const [updatedAt, setUpdatedAt] = useState('');
 
+  // Estado vazio: o formulário só aparece depois do CTA (evita 2 caminhos redundantes).
+  const [showFirstForm, setShowFirstForm] = useState(false);
+
+  // Nova conta
   const [organizationId, setOrganizationId] = useState('');
   const [name, setName] = useState('');
   const [kind, setKind] = useState('bank');
   const [opening, setOpening] = useState('');
 
+  // Transferir entre contas
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
+  const [reviewing, setReviewing] = useState(false); // confirmação em 2 passos
 
   const refresh = useCallback(async (t: string) => {
-    try {
-      const [accs, bal, cf] = await Promise.all([listTreasuryAccounts(t), treasuryBalance(t), treasuryCashflow(t)]);
-      setAccounts(accs);
-      setConsolidated(bal.balance);
-      setCashflow(cf);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao carregar.');
+    // Promise.allSettled: cada dado que vier, renderiza; o que falhar não derruba os outros.
+    const [accs, bal, cf] = await Promise.allSettled([
+      listTreasuryAccounts(t), treasuryBalance(t), treasuryCashflow(t),
+    ]);
+    if (accs.status === 'fulfilled') setAccounts(accs.value);
+    if (bal.status === 'fulfilled') setConsolidated(bal.value?.balance ?? 0);
+    if (cf.status === 'fulfilled') setCashflow(cf.value);
+    if (accs.status === 'rejected' && bal.status === 'rejected' && cf.status === 'rejected') {
+      setError(ERR.load);
     }
+    setUpdatedAt(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
   }, []);
 
   useEffect(() => {
@@ -51,162 +105,424 @@ export default function TesourariaPage() {
 
   async function addAccount(e: React.FormEvent) {
     e.preventDefault();
-    if (!token) return setError('Sessão não encontrada.');
-    if (!organizationId || !name) return setError('Unidade e nome são obrigatórios.');
-    setError(null);
+    setError(null); setSuccess(null);
+    if (!token) return setError(ERR.session);
+    if (!organizationId || !name) return setError(ERR.accountFields);
     try {
+      const created = name;
       await createTreasuryAccount(token, { organizationId, name, kind, openingBalance: Number(opening || '0') });
       setName(''); setOpening('');
       await refresh(token);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Erro inesperado.'); }
+      setSuccess(`Conta "${created}" criada. O saldo dela já entra no total da comunidade.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : ERR.generic);
+    }
   }
 
-  async function doTransfer(e: React.FormEvent) {
+  // Passo 1: validar e abrir confirmação inline.
+  function reviewTransfer(e: React.FormEvent) {
     e.preventDefault();
-    if (!token) return;
-    if (!fromId || !toId || !transferAmount) return setError('Preencha origem, destino e valor.');
-    setError(null);
+    setError(null); setSuccess(null);
+    if (!token) return setError(ERR.session);
+    if (!fromId || !toId || !Number(transferAmount)) return setError(ERR.transferFields);
+    if (fromId === toId) return setError(ERR.sameAccount);
+    setReviewing(true);
+  }
+
+  // Passo 2: executar de fato.
+  async function confirmTransfer() {
+    if (!token) return setError(ERR.session);
+    setError(null); setSuccess(null);
+    const amount = Number(transferAmount);
+    const fromName = accounts.find((a) => a.id === fromId)?.name ?? '';
+    const toName = accounts.find((a) => a.id === toId)?.name ?? '';
+    // Saldos derivados localmente (transferência não muda o total): evita depender
+    // de releitura imediata que pode vir com consistência eventual (QA BUG-1).
+    const fromBalNow = accounts.find((a) => a.id === fromId)?.balance;
+    const toBalNow = accounts.find((a) => a.id === toId)?.balance;
     try {
-      await treasuryTransfer(token, { fromAccountId: fromId, toAccountId: toId, amount: Number(transferAmount) });
+      await treasuryTransfer(token, { fromAccountId: fromId, toAccountId: toId, amount });
+      setReviewing(false);
       setTransferAmount('');
       await refresh(token);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Erro inesperado.'); }
+      setSuccess(
+        fromBalNow !== undefined && toBalNow !== undefined
+          ? `Pronto. ${brl(amount)} de ${fromName} para ${toName}. Agora ${fromName} tem ${brl(fromBalNow - amount)} e ${toName}, ${brl(toBalNow + amount)}.`
+          : `Pronto. ${brl(amount)} transferido de ${fromName} para ${toName}.`,
+      );
+    } catch (err) {
+      setReviewing(false);
+      setError(err instanceof Error ? err.message : ERR.generic);
+    }
   }
 
-  const cfData = cashflow.map((c) => ({ label: `D+${c.horizonDays}`, ...c }));
+  const cfData = cashflow.map((c) => ({ label: `${c.horizonDays} dias`, ...c }));
+  const projected90 = cashflow.find((c) => c.horizonDays === 90)?.projected ?? 0;
+  const fromName = accounts.find((a) => a.id === fromId)?.name ?? '';
+  const toName = accounts.find((a) => a.id === toId)?.name ?? '';
+
+  const mode = heroMode(accounts.length);
+  const severity = treasurySeverity(consolidated, cashflow);
+  const trouble = [...cashflow]
+    .sort((a, b) => a.horizonDays - b.horizonDays)
+    .find((c) => c.projected < consolidated * 0.1);
+  const troubleLabel = trouble ? `daqui a ${trouble.horizonDays} dias` : '';
+  const projSentence = projectionSentence(consolidated, cashflow);
+
+  const fromBal = accounts.find((a) => a.id === fromId)?.balance ?? 0;
+  const insufficient = Number(transferAmount) > fromBal;
+
+  // Sparkline do herói: série [saldo de hoje do 1º horizonte, projetado de cada horizonte].
+  const sortedCf = [...cashflow].sort((a, b) => a.horizonDays - b.horizonDays);
+  const sparkValues = sortedCf.length
+    ? [sortedCf[0].opening, ...sortedCf.map((c) => c.projected)]
+    : [];
+  const sparkColor =
+    severity === 'critical'
+      ? 'var(--color-danger)'
+      : severity === 'warn'
+        ? 'var(--color-warning)'
+        : 'var(--color-success)';
 
   return (
-    <>
+    <div className="home-v2 portal tes">
       <PageHeader
         title="Tesouraria"
-        subtitle="Contas e caixas, saldo consolidado da rede e projeção de fluxo de caixa."
+        subtitle="Onde está o dinheiro hoje e para onde ele tende a ir nos próximos meses."
       />
 
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {success && <p className="tes-success" role="status" aria-live="polite">{success}</p>}
 
-      <div className="kpi-grid rise rise-2">
-        <div className="kpi">
-          <div className="kpi-label">Saldo consolidado</div>
-          <div className="kpi-value"><span className="cur">R$</span>{consolidated.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+      {/* Estado vazio: onboarding com CTA grande central. Não mostra situação/projeção. */}
+      {accounts.length === 0 ? (
+        <section className="tes-empty-hero rise rise-2">
+          <span className="tes-empty-ico" aria-hidden="true"><IconBank size={40} /></span>
+          <h2>Vamos começar pela primeira conta</h2>
+          <p>
+            Cadastre a conta do banco ou o caixa da comunidade. Assim que criar, o saldo total e a
+            previsão dos próximos meses aparecem aqui.
+          </p>
+          {!showFirstForm && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setShowFirstForm(true);
+                setTimeout(() => {
+                  document.getElementById('acc-name')?.focus();
+                  document.getElementById('tes-first-account')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 0);
+              }}
+            >
+              Cadastrar minha primeira conta
+            </button>
+          )}
+          {showFirstForm && (
+          <div id="tes-first-account" className="tes-empty-form">
+            <Panel title="Nova conta">
+              <form onSubmit={addAccount}>
+                <div className="field">
+                  <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
+                </div>
+                <div className="field">
+                  <label htmlFor="acc-name">Nome da conta</label>
+                  <input
+                    id="acc-name" value={name} onChange={(e) => setName(e.target.value)}
+                    placeholder="ex.: Banco do Brasil, Caixa da secretaria"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="acc-kind">É banco ou caixa?</label>
+                  <select id="acc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+                    <option value="bank">Banco</option>
+                    <option value="cash">Caixa (dinheiro físico)</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="acc-open">Saldo inicial (R$)</label>
+                  <input
+                    id="acc-open" type="number" step="0.01" placeholder="0,00"
+                    value={opening} onChange={(e) => setOpening(e.target.value)}
+                  />
+                  <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
+                </div>
+                <button className="btn btn-primary" type="submit">Criar conta</button>
+              </form>
+            </Panel>
+          </div>
+          )}
+        </section>
+      ) : (
+      <>
+      {/* (a2) Alerta de severidade — largura cheia, acima da grade */}
+      {severity === 'warn' && (
+        <div className="tes-alert is-warn" role="status" aria-live="polite">
+          <span className="tes-alert-ico" aria-hidden="true"><IconWarning size={20} /></span>
+          <div className="tes-alert-body">
+            <span className="tes-alert-title">Atenção: pelo caminho de agora, {troubleLabel} o dinheiro pode apertar.</span>
+            <span className="tes-alert-do">Fique de olho. Vale revisar as saídas previstas ou reforçar uma entrada antes de lá.</span>
+          </div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Contas</div>
-          <div className="kpi-value">{accounts.length}</div>
+      )}
+      {severity === 'critical' && (
+        <div className="tes-alert is-critical" role="alert">
+          <span className="tes-alert-ico" aria-hidden="true"><IconCritical size={20} /></span>
+          <div className="tes-alert-body">
+            <span className="tes-alert-title"><span className="tes-alert-badge">Urgente</span>O dinheiro não deve cobrir as saídas {troubleLabel || 'já agora'}.</span>
+            <span className="tes-alert-do">O que fazer: segure saídas não essenciais e fale com a coordenação sobre uma entrada antes dessa data.</span>
+          </div>
         </div>
-        <div className="kpi">
-          <div className="kpi-label">Projetado D+90</div>
-          <div className="kpi-value"><span className="cur">R$</span>{(cashflow.find((c) => c.horizonDays === 90)?.projected ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-        </div>
-      </div>
+      )}
 
-      <div className="rise rise-3">
-        <Panel title="Fluxo de caixa projetado">
+      <div className="tes-grid">
+      {/* Linha 1: herói (7/12) + painel de projeção (5/12) */}
+      <div className="tes-row1">
+        {/* (a) Herói — Saldo de toda a rede */}
+        <section className="tes-hero rise rise-2">
+          <div className="tes-hero-main">
+            <div className="tes-hero-col">
+              {mode === 'single' ? (
+                <>
+                  <div className="tes-hero-label">
+                    {accounts[0].name}
+                    <span className="tes-hero-kind">
+                      <span aria-hidden="true">{accounts[0].kind === 'cash' ? <IconCash size={16} /> : <IconBank size={16} />}</span>
+                      {accounts[0].kind === 'cash' ? 'Caixa' : 'Banco'}
+                    </span>
+                  </div>
+                  <div className={`tes-hero-value ${severity === 'critical' ? 'is-critical' : ''}`}>
+                    <span className="cur">R$</span>
+                    {(accounts[0].balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="tes-hero-meaning">esse é todo o seu dinheiro hoje · atualizado {updatedAt || 'agora'}</div>
+                </>
+              ) : (
+                <>
+                  <div className="tes-hero-label">
+                    Total em todas as contas
+                    <TermHint term="saldoConsolidado" />
+                  </div>
+                  <div className={`tes-hero-value ${severity === 'critical' ? 'is-critical' : ''}`}>
+                    <span className="cur">R$</span>
+                    {(consolidated ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="tes-hero-meaning">
+                    Somado de {accounts.length} contas · atualizado {updatedAt || 'agora'}
+                  </div>
+                  <ul className={`tes-breakdown${mode === 'crowded' ? ' is-scroll' : ''}`}>
+                    {mode === 'crowded' && <li className="tes-bd-count" aria-hidden="true">{accounts.length} contas — role para ver todas</li>}
+                    {accounts.map((a) => (
+                      <li key={a.id}>
+                        <span className="tes-bd-id">
+                          <span className="tes-bd-ico" aria-hidden="true">{a.kind === 'cash' ? <IconCash size={16} /> : <IconBank size={16} />}</span>
+                          <span className="tes-bd-type">{a.kind === 'cash' ? 'Caixa' : 'Banco'}</span>
+                          <span className="tes-bd-name">{a.name}</span>
+                        </span>
+                        <strong>{brl(a.balance ?? 0)}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            {sparkValues.length >= 2 && (
+              <div className="tes-hero-spark" aria-hidden="true">
+                <Sparkline values={sparkValues} color={sparkColor} />
+                <span className="tes-hero-spark-cap">90 dias</span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* (d) Projeção — sempre visível no painel direito */}
+        <section className="tes-proj-panel rise rise-2" aria-label="Previsão dos próximos meses">
+          <div className="home-sec-head">
+            <h2>
+              Próximos meses
+              <TermHint term="dfc" />
+            </h2>
+          </div>
           {cfData.length === 0 ? (
-            <p className="muted">Sem projeção disponível.</p>
+            <p className="muted">
+              Ainda não há dados suficientes para prever. Assim que houver entradas e saídas registradas, a
+              previsão dos próximos meses aparece aqui.
+            </p>
           ) : (
             <>
-              <div style={{ width: '100%', height: 260 }}>
+              <p className="tes-proj-lead">{projSentence}</p>
+              <div className="tes-proj-kpi">
+                <span className="k-label">
+                  Estimativa daqui a 90 dias
+                  <TermHint term="saldoProjetado" />
+                </span>
+                <span className={`k-value${projected90 < 0 ? ' is-critical' : ''}`}>
+                  <span className="cur">R$</span>
+                  {projected90.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {projected90 < 0 && (
+                    <span className="k-flag">
+                      <span className="tes-alert-ico" aria-hidden="true"><IconCritical size={14} /></span>
+                      Vai faltar
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div style={{ width: '100%', height: 220 }} aria-hidden="true">
                 <ResponsiveContainer>
                   <BarChart data={cfData} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e6e9ed" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64717e' }} axisLine={{ stroke: '#dde2e8' }} tickLine={false} />
-                    <YAxis tickFormatter={(v) => brlShort(Number(v))} tick={{ fontSize: 12, fill: '#64717e' }} axisLine={false} tickLine={false} width={54} />
-                    <Tooltip formatter={(v: number | string) => brl(Number(v))} contentStyle={{ borderRadius: 8, border: '1px solid #dde2e8' }} />
-                    <Bar dataKey="projected" name="Projetado" fill="#0070f2" radius={[4, 4, 0, 0]} maxBarSize={64} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--h-line)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--h-muted)' }} axisLine={{ stroke: 'var(--h-line)' }} tickLine={false} />
+                    <YAxis tickFormatter={(v) => brlShort(Number(v))} tick={{ fontSize: 12, fill: 'var(--h-muted)' }} axisLine={false} tickLine={false} width={54} />
+                    <Tooltip formatter={(v: number | string) => brl(Number(v))} contentStyle={{ borderRadius: 8, border: '1px solid var(--h-line)' }} />
+                    <Bar dataKey="projected" name="Saldo estimado" radius={[4, 4, 0, 0]} maxBarSize={64} isAnimationActive animationDuration={700} animationEasing="ease-out">
+                      {cfData.map((c) => (
+                        <Cell key={c.horizonDays} fill={c.projected < 0 ? 'var(--color-danger)' : c.projected < consolidated * 0.1 ? 'var(--color-warning)' : 'var(--color-primary)'} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <table className="table" style={{ marginTop: '0.5rem' }}>
-                <thead><tr><th>Horizonte</th><th className="num">Saldo</th><th className="num">Entradas</th><th className="num">Saídas</th><th className="num">Projetado</th></tr></thead>
-                <tbody>
-                  {cfData.map((c) => (
-                    <tr key={c.horizonDays}>
-                      <td>{c.label}</td>
-                      <td className="num">{brl(c.opening)}</td>
-                      <td className="num" style={{ color: '#2f9e6b' }}>+{brl(c.expectedInflows)}</td>
-                      <td className="num" style={{ color: '#d0483c' }}>−{brl(c.expectedOutflows)}</td>
-                      <td className="num"><strong>{brl(c.projected)}</strong></td>
+              <details className="tes-proj-table">
+                <summary>Ver tabela detalhada</summary>
+                <table className="table" style={{ marginTop: '0.5rem' }}>
+                  <caption className="sr-only">Previsão de saldo para 30, 60 e 90 dias, com entradas e saídas estimadas.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Daqui a</th>
+                      <th scope="col" className="num">Saldo de hoje</th>
+                      <th scope="col" className="num">Entradas</th>
+                      <th scope="col" className="num">Saídas</th>
+                      <th scope="col" className="num">Saldo estimado<TermHint term="saldoProjetado" /></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {cfData.map((c) => (
+                      <tr key={c.horizonDays}>
+                        <td>{c.label}</td>
+                        <td className="num">{brl(c.opening)}</td>
+                        <td className="num val-pos">+{brl(c.expectedInflows)}</td>
+                        <td className="num val-neg">−{brl(c.expectedOutflows)}</td>
+                        <td className="num"><strong>{brl(c.projected)}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
             </>
           )}
-        </Panel>
+        </section>
       </div>
 
-      <div className="grid cols-2 rise rise-4" style={{ marginTop: '1rem', alignItems: 'start' }}>
-        <Panel title="Contas e caixas" flush>
-          {accounts.length === 0 ? (
-            <p className="muted" style={{ padding: '1rem' }}>Nenhuma conta ainda.</p>
-          ) : (
-            <table className="table">
-              <thead><tr><th>Conta</th><th>Tipo</th><th className="num">Saldo</th></tr></thead>
-              <tbody>
-                {accounts.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.name}</td>
-                    <td><span className={`badge ${a.kind === 'cash' ? 'warn' : 'muted'}`}>{a.kind === 'cash' ? 'caixa' : 'banco'}</span></td>
-                    <td className="num"><strong>{brl(a.balance)}</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Panel>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <Panel title="Nova conta">
-            <form onSubmit={addAccount}>
-              <div className="field"><OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} /></div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <div className="field" style={{ flex: 1 }}>
-                  <label htmlFor="acc-name">Nome</label>
-                  <input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} required />
-                </div>
-                <div className="field" style={{ width: 120 }}>
-                  <label htmlFor="acc-kind">Tipo</label>
-                  <select id="acc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-                    <option value="bank">Banco</option>
-                    <option value="cash">Caixa</option>
-                  </select>
-                </div>
-                <div className="field" style={{ width: 140 }}>
-                  <label htmlFor="acc-open">Saldo inicial</label>
-                  <input id="acc-open" type="number" step="0.01" value={opening} onChange={(e) => setOpening(e.target.value)} />
-                </div>
-              </div>
-              <button className="btn btn-primary" type="submit">Criar conta</button>
-            </form>
-          </Panel>
-
-          <Panel title="Transferência interna">
-            <form onSubmit={doTransfer}>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <div className="field" style={{ flex: 1 }}>
-                  <label htmlFor="tr-from">De</label>
-                  <select id="tr-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
-                    <option value="">—</option>
-                    {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                </div>
-                <div className="field" style={{ flex: 1 }}>
-                  <label htmlFor="tr-to">Para</label>
-                  <select id="tr-to" value={toId} onChange={(e) => setToId(e.target.value)}>
-                    <option value="">—</option>
-                    {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                </div>
-                <div className="field" style={{ width: 140 }}>
-                  <label htmlFor="tr-amt">Valor</label>
-                  <input id="tr-amt" type="number" step="0.01" min="0.01" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} />
-                </div>
-              </div>
-              <button className="btn btn-ghost" type="submit">Transferir</button>
-            </form>
-          </Panel>
+      {/* Linha 2: O que fazer aqui — Transferir (7/12) + coluna atalho/nova conta (5/12) */}
+      <section className="home-sec rise rise-3">
+        <div className="home-sec-head">
+          <h2>O que fazer aqui</h2>
+          <p>Mover dinheiro entre contas da própria comunidade ou cadastrar uma nova conta.</p>
         </div>
+        <div className={`tes-row3${accounts.length < 2 ? ' is-single' : ''}`}>
+          {accounts.length >= 2 && (
+          <Panel title="Transferir entre contas">
+            {!reviewing ? (
+              <form onSubmit={reviewTransfer}>
+                <div className="field">
+                  <label htmlFor="tr-from">Tirar de</label>
+                  <select id="tr-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
+                    <option value="">Escolha a conta</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id} disabled={a.id === toId}>{a.name}</option>
+                    ))}
+                  </select>
+                  <p className="field-help">A conta de onde o dinheiro sai.</p>
+                </div>
+                <div className="field">
+                  <label htmlFor="tr-to">Colocar em</label>
+                  <select id="tr-to" value={toId} onChange={(e) => setToId(e.target.value)}>
+                    <option value="">Escolha a conta</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id} disabled={a.id === fromId}>{a.name}</option>
+                    ))}
+                  </select>
+                  <p className="field-help">A conta que vai receber.</p>
+                </div>
+                <div className="field">
+                  <label htmlFor="tr-amt">Valor (R$)</label>
+                  <input
+                    id="tr-amt" type="number" step="0.01" min="0.01"
+                    value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)}
+                  />
+                </div>
+                <button className="btn btn-primary" type="submit">Conferir antes de transferir</button>
+              </form>
+            ) : (
+              <div className="tes-confirm" role="group" aria-label="Confirmar transferência">
+                <p>
+                  <strong>Confirmar transferência?</strong> Você vai transferir <strong>{brl(Number(transferAmount))}</strong>{' '}
+                  de <strong>{fromName}</strong> para <strong>{toName}</strong>. O dinheiro sai de uma conta e
+                  entra na outra — o total da comunidade não muda.
+                </p>
+                {insufficient && (
+                  <div className="tes-alert is-warn" role="status">
+                    <span className="tes-alert-ico" aria-hidden="true"><IconWarning size={20} /></span>
+                    <div className="tes-alert-body">
+                      <span className="tes-alert-title">A conta {fromName} tem {brl(fromBal)} e você quer tirar {brl(Number(transferAmount))}.</span>
+                      <span className="tes-alert-do">Dá para seguir, mas essa conta fica negativa. Confira se o valor está certo.</span>
+                    </div>
+                  </div>
+                )}
+                <div className="tes-confirm-actions">
+                  <button className="btn btn-primary" type="button" onClick={confirmTransfer}>
+                    {insufficient ? 'Transferir mesmo assim' : 'Confirmar transferência'}
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setReviewing(false)}>Cancelar</button>
+                </div>
+              </div>
+            )}
+          </Panel>
+          )}
+
+          <div className="tes-row3-side">
+            <Link href="/dashboard/caixa" className="tes-shortcut">Recebeu dízimo ou oferta? Registre no Caixa →</Link>
+
+            <details className="tes-raro">
+              <summary>Precisa cadastrar uma conta nova?</summary>
+              <Panel title="Nova conta">
+                <form onSubmit={addAccount}>
+                  <div className="field">
+                    <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
+                    <p className="field-help">a comunidade ou setor dono dessa conta</p>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="acc-name">Nome da conta</label>
+                    <input
+                      id="acc-name" value={name} onChange={(e) => setName(e.target.value)}
+                      placeholder="ex.: Banco do Brasil, Caixa da secretaria"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="acc-kind">É banco ou caixa?</label>
+                    <select id="acc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+                      <option value="bank">Banco</option>
+                      <option value="cash">Caixa (dinheiro físico)</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="acc-open">Saldo inicial (R$)</label>
+                    <input
+                      id="acc-open" type="number" step="0.01" placeholder="0,00"
+                      value={opening} onChange={(e) => setOpening(e.target.value)}
+                    />
+                    <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
+                  </div>
+                  <button className="btn btn-primary" type="submit">Criar conta</button>
+                </form>
+              </Panel>
+            </details>
+          </div>
+        </div>
+      </section>
       </div>
-    </>
+      </>
+      )}
+    </div>
   );
 }

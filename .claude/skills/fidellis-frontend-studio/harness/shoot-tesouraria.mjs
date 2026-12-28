@@ -1,0 +1,70 @@
+// Screenshots da Tesouraria (/dashboard/tesouraria) nos 3 estados de severidade.
+// Uso: BASE_URL=http://localhost:3000 OUT=./shots/tesouraria node shoot-tesouraria.mjs
+// A tela exige sessão (sessionStorage) + chama o BFF /api/finance/treasury/*.
+import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+
+const BASE = process.env.BASE_URL || 'http://localhost:3000';
+const OUT = process.env.OUT || './shots/tesouraria';
+const DESKTOP = { width: 1440, height: 900 };
+const MOBILE = { width: 390, height: 844 };
+
+const accounts = [
+  { id: 'a1', organizationId: 'org1', name: 'Banco do Brasil', kind: 'bank', openingBalance: 30000, balance: 30000, active: true },
+  { id: 'a2', organizationId: 'org1', name: 'Caixa da secretaria', kind: 'cash', openingBalance: 12000, balance: 12000, active: true },
+  { id: 'a3', organizationId: 'org1', name: 'Banco Caixa Econômica', kind: 'bank', openingBalance: 8000, balance: 8000, active: true },
+];
+const consolidated = 50000;
+
+// cashflow por estado — horizontes 30/60/90 (opening = saldo de hoje).
+const cf = (p30, p60, p90) => [
+  { horizonDays: 30, opening: consolidated, expectedInflows: 9000, expectedOutflows: consolidated - p30 + 9000, projected: p30 },
+  { horizonDays: 60, opening: consolidated, expectedInflows: 18000, expectedOutflows: consolidated - p60 + 18000, projected: p60 },
+  { horizonDays: 90, opening: consolidated, expectedInflows: 27000, expectedOutflows: consolidated - p90 + 27000, projected: p90 },
+];
+
+const STATES = {
+  ok:       { balance: consolidated, cashflow: cf(52000, 54000, 56000) }, // folga acima do colchão
+  warn:     { balance: consolidated, cashflow: cf(48000, 20000, 3000) },  // 90d aperta (abaixo do colchão, positivo)
+  critical: { balance: consolidated, cashflow: cf(-8000, -15000, -22000) }, // já no 30d o dinheiro não cobre
+};
+
+const organizations = [{ id: 'org1', name: 'Paróquia São João', parentId: null }];
+
+async function mock(page, state) {
+  await page.route('**/api/**', (route) => {
+    const url = route.request().url();
+    if (url.includes('/treasury/accounts')) return route.fulfill({ json: accounts });
+    if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
+    if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
+    if (url.includes('/organizations')) return route.fulfill({ json: organizations });
+    return route.fulfill({ json: {} });
+  });
+}
+
+await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch();
+
+async function shoot(name, viewport, stateKey) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  // injeta a sessão ANTES de qualquer script da página rodar
+  await page.addInitScript(() => {
+    sessionStorage.setItem('fidellis.session', JSON.stringify({ accessToken: 'test-token', refreshToken: 'test', user: { email: 'ivina@paroquia.org.br', displayName: 'Ivina Souza' }, tenants: [], activeTenant: 'demo' }));
+  });
+  await mock(page, STATES[stateKey]);
+  await page.goto(`${BASE}/dashboard/tesouraria`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800); // deixa o recharts animar e assentar
+  const file = `${OUT}/${name}.png`;
+  await page.screenshot({ path: file, fullPage: true });
+  console.log('✓', file);
+  await ctx.close();
+}
+
+for (const st of ['ok', 'warn', 'critical']) {
+  await shoot(`tes-${st}-desktop`, DESKTOP, st);
+  await shoot(`tes-${st}-mobile`, MOBILE, st);
+}
+
+await browser.close();
+console.log('Pronto. Screenshots em', OUT);
