@@ -18,6 +18,10 @@ export const TERMS = {
   razao: { label: 'Razão', hint: 'Lista todos os lançamentos conta por conta, mostrando a história completa de cada uma.' },
   balancete: { label: 'Balancete', hint: 'Resumo com o saldo de todas as contas numa data, para conferir se tudo fecha.' },
   caixaFinal: { label: 'Caixa final', hint: 'Quanto sobrou de dinheiro em caixa no fim do ano.' },
+  saldoConsolidado: { label: 'Saldo consolidado', hint: 'O dinheiro de todas as contas e caixas somado num número só, para você ver o total sem precisar abrir conta por conta.' },
+  saldoProjetado: { label: 'Saldo projetado', hint: 'Uma estimativa de quanto dinheiro você terá numa data futura, somando o que já tem com o que deve entrar e tirar o que deve sair.' },
+  comprometido: { label: 'Valor comprometido', hint: 'A parte do saldo que já tem destino certo: contas a pagar em aberto ou aprovadas que ainda vão sair.' },
+  disponivelLivre: { label: 'Disponível para usar', hint: 'O que sobra do saldo depois de reservar as contas a pagar já previstas — o dinheiro que você pode movimentar sem deixar um pagamento a descoberto.' },
 } as const;
 
 export type TermKey = keyof typeof TERMS;

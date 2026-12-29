@@ -686,6 +686,14 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .tes-hero-spark { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
 .tes-hero-spark-cap { color: var(--h-muted); font-size: 0.75rem; font-weight: 600; }
 .tes-spark { display: block; }
+/* Faixa de contexto do saldo: livre × comprometido e banco × caixa físico. */
+.tes-hero-context { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--h-line); }
+.tes-hc-item { display: flex; flex-direction: column; gap: 0.15rem; }
+.tes-hc-label { color: var(--h-muted); font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; }
+.tes-hc-value { color: var(--h-ink); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tes-hc-sub { color: var(--h-muted); font-size: 0.82rem; line-height: 1.35; }
+.tes-hc-sub strong { color: var(--h-ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .tes-hero-context { grid-template-columns: 1fr; gap: 0.85rem; } }
 
 /* Painel de projeção sempre visível (antes era <details>) */
 .tes-proj-panel { background: var(--color-surface); border: 1px solid var(--h-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04); padding: 1.3rem 1.4rem; }

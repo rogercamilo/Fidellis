@@ -9,7 +9,7 @@ import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
 import { IconBank, IconCash, IconCritical, IconWarning, Sparkline } from '../../components/icons';
 import {
-  createTreasuryAccount, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
+  createTreasuryAccount, listPayables, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
   type CashFlowProjection, type LoginResult, type TreasuryAccount,
 } from '../../lib/api';
 
@@ -63,6 +63,7 @@ export default function TesourariaPage() {
   const [accounts, setAccounts] = useState<TreasuryAccount[]>([]);
   const [consolidated, setConsolidated] = useState(0);
   const [cashflow, setCashflow] = useState<CashFlowProjection[]>([]);
+  const [committed, setCommitted] = useState(0); // contas a pagar em aberto (comprometido)
   const [updatedAt, setUpdatedAt] = useState('');
 
   // Estado vazio: o formulário só aparece depois do CTA (evita 2 caminhos redundantes).
@@ -82,12 +83,17 @@ export default function TesourariaPage() {
 
   const refresh = useCallback(async (t: string) => {
     // Promise.allSettled: cada dado que vier, renderiza; o que falhar não derruba os outros.
-    const [accs, bal, cf] = await Promise.allSettled([
-      listTreasuryAccounts(t), treasuryBalance(t), treasuryCashflow(t),
+    const [accs, bal, cf, pay] = await Promise.allSettled([
+      listTreasuryAccounts(t), treasuryBalance(t), treasuryCashflow(t), listPayables(t),
     ]);
     if (accs.status === 'fulfilled') setAccounts(accs.value);
     if (bal.status === 'fulfilled') setConsolidated(bal.value?.balance ?? 0);
     if (cf.status === 'fulfilled') setCashflow(cf.value);
+    if (pay.status === 'fulfilled') {
+      // Comprometido = títulos que ainda vão consumir caixa (não pagos, não rejeitados).
+      const open = (Array.isArray(pay.value) ? pay.value : []).filter((p) => p.status !== 'paid' && p.status !== 'rejected');
+      setCommitted(open.reduce((s, p) => s + (p.amount ?? 0), 0));
+    }
     if (accs.status === 'rejected' && bal.status === 'rejected' && cf.status === 'rejected') {
       setError(ERR.load);
     }
@@ -163,6 +169,14 @@ export default function TesourariaPage() {
 
   const mode = heroMode(accounts.length);
   const severity = treasurySeverity(consolidated, cashflow);
+
+  // Contexto do herói: livre × comprometido e banco × caixa físico.
+  const freeToUse = consolidated - committed;
+  const bankTotal = accounts.filter((a) => a.kind !== 'cash').reduce((s, a) => s + (a.balance ?? 0), 0);
+  const cashTotal = accounts.filter((a) => a.kind === 'cash').reduce((s, a) => s + (a.balance ?? 0), 0);
+  const accTotal = bankTotal + cashTotal;
+  const bankPct = accTotal > 0 ? Math.round((bankTotal / accTotal) * 100) : 0;
+  const cashPct = accTotal > 0 ? 100 - bankPct : 0;
   const trouble = [...cashflow]
     .sort((a, b) => a.horizonDays - b.horizonDays)
     .find((c) => c.projected < consolidated * 0.1);
@@ -332,6 +346,33 @@ export default function TesourariaPage() {
                 <span className="tes-hero-spark-cap">90 dias</span>
               </div>
             )}
+          </div>
+
+          {/* Contexto do saldo: o que dá pra usar e onde o dinheiro está. */}
+          <div className="tes-hero-context">
+            <div className="tes-hc-item">
+              <span className="tes-hc-label">
+                Disponível para usar
+                <TermHint term="disponivelLivre" />
+              </span>
+              <span className="tes-hc-value">{brl(freeToUse)}</span>
+              <span className="tes-hc-sub">
+                {committed > 0
+                  ? <><strong>{brl(committed)}</strong> já comprometidos com contas a pagar</>
+                  : 'nenhuma conta a pagar em aberto'}
+              </span>
+            </div>
+            <div className="tes-hc-item">
+              <span className="tes-hc-label">Onde está o dinheiro</span>
+              <span className="tes-hc-value">
+                {cashTotal === 0 ? 'Tudo no banco' : `${bankPct}% no banco`}
+              </span>
+              <span className="tes-hc-sub">
+                {cashTotal === 0
+                  ? 'nada em caixa físico'
+                  : <>{cashPct}% em caixa físico · <strong>{brl(cashTotal)}</strong> em dinheiro</>}
+              </span>
+            </div>
           </div>
         </section>
 

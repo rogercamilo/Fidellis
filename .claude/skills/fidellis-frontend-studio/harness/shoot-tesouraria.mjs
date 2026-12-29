@@ -31,12 +31,20 @@ const STATES = {
 
 const organizations = [{ id: 'org1', name: 'Paróquia São João', parentId: null }];
 
+// Contas a pagar em aberto → compõem o "comprometido" do card (R$ 12.000).
+const payables = [
+  { id: 'p1', payeeId: 'f1', description: 'Energia', amount: 4000, dueDate: '2027-01-10', status: 'approved', categoryId: null, paidAt: null },
+  { id: 'p2', payeeId: 'f2', description: 'Fornecedor', amount: 8000, dueDate: '2027-01-20', status: 'pending', categoryId: null, paidAt: null },
+  { id: 'p3', payeeId: 'f3', description: 'Já pago', amount: 5000, dueDate: '2026-12-01', status: 'paid', categoryId: null, paidAt: '2026-12-01' },
+];
+
 async function mock(page, state) {
   await page.route('**/api/**', (route) => {
     const url = route.request().url();
     if (url.includes('/treasury/accounts')) return route.fulfill({ json: accounts });
     if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
     if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
+    if (url.includes('/payables')) return route.fulfill({ json: payables });
     if (url.includes('/organizations')) return route.fulfill({ json: organizations });
     return route.fulfill({ json: {} });
   });
