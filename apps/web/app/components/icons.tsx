@@ -66,6 +66,16 @@ export function IconCritical(props: IconProps) {
   );
 }
 
+/** Fechar (X) — usado em modais e dispensáveis. */
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
 /**
  * Sparkline — minigráfico de linha (90 dias de projeção). Decorativo:
  * `aria-hidden` sempre (a informação textual vive no número + frase + tabela).

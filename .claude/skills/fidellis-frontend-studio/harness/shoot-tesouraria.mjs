@@ -53,18 +53,26 @@ async function mock(page, state) {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 
-async function shoot(name, viewport, stateKey) {
+async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  // injeta a sessão ANTES de qualquer script da página rodar
-  await page.addInitScript(() => {
+  // injeta sessão + tema ANTES de qualquer script da página rodar
+  await page.addInitScript((th) => {
     sessionStorage.setItem('fidellis.session', JSON.stringify({ accessToken: 'test-token', refreshToken: 'test', user: { email: 'ivina@paroquia.org.br', displayName: 'Ivina Souza' }, tenants: [], activeTenant: 'demo' }));
-  });
+    localStorage.setItem('fidellis.theme', th);
+    document.documentElement.dataset.theme = th;
+  }, theme);
   await mock(page, STATES[stateKey]);
   await page.goto(`${BASE}/dashboard/tesouraria`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800); // deixa o recharts animar e assentar
+  if (openModal) {
+    await page.click('.tes-proj-table-btn');
+    await page.waitForSelector('.modal-panel');
+    await page.waitForTimeout(300);
+  }
   const file = `${OUT}/${name}.png`;
-  await page.screenshot({ path: file, fullPage: true });
+  // modal usa position:fixed → fullPage distorce; captura só a viewport nesses casos.
+  await page.screenshot({ path: file, fullPage: !openModal });
   console.log('✓', file);
   await ctx.close();
 }
@@ -73,6 +81,11 @@ for (const st of ['ok', 'warn', 'critical']) {
   await shoot(`tes-${st}-desktop`, DESKTOP, st);
   await shoot(`tes-${st}-mobile`, MOBILE, st);
 }
+// Modal da tabela detalhada — tema escuro (desktop) e claro (desktop)
+await shoot('tes-modal-dark-desktop', DESKTOP, 'warn', { theme: 'dark', openModal: true });
+await shoot('tes-modal-light-desktop', DESKTOP, 'warn', { theme: 'light', openModal: true });
+// Linha 1 com alturas igualadas, tema escuro
+await shoot('tes-row1-dark-desktop', DESKTOP, 'warn', { theme: 'dark' });
 
 await browser.close();
 console.log('Pronto. Screenshots em', OUT);

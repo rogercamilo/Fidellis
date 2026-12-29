@@ -670,7 +670,7 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .tes-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 .tes-row1, .tes-row3 { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 @media (min-width: 1024px) {
-  .tes-row1 { grid-template-columns: 7fr 5fr; align-items: start; }
+  .tes-row1 { grid-template-columns: 7fr 5fr; align-items: stretch; }
   .tes-row3 { grid-template-columns: 7fr 5fr; align-items: start; }
   .tes-row3.is-single { grid-template-columns: 1fr; }
 }
@@ -696,12 +696,28 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 @media (max-width: 560px) { .tes-hero-context { grid-template-columns: 1fr; gap: 0.85rem; } }
 
 /* Painel de projeção sempre visível (antes era <details>) */
-.tes-proj-panel { background: var(--color-surface); border: 1px solid var(--h-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04); padding: 1.3rem 1.4rem; }
-.tes-proj-table > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--h-ink); list-style: none; margin-top: 0.5rem; }
-.tes-proj-table > summary::-webkit-details-marker { display: none; }
-.tes-proj-table > summary::before { content: "▸"; margin-right: 0.5rem; color: var(--h-muted); }
-.tes-proj-table[open] > summary::before { content: "▾"; }
-.tes-proj-table > summary:focus-visible { outline: none; box-shadow: inset 0 0 0 3px rgba(0, 112, 242, 0.45); border-radius: 8px; }
+.tes-proj-panel { background: var(--color-surface); border: 1px solid var(--h-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 36, 61, 0.04); padding: 1.3rem 1.4rem; display: flex; flex-direction: column; }
+/* Botão que abre a tabela detalhada num modal amplo (assenta no rodapé do card). */
+.tes-proj-table-btn { margin-top: auto; align-self: flex-start; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; background: none; border: none; padding: 0.25rem 0; font: inherit; font-weight: 600; color: var(--color-primary); }
+.tes-proj-table-btn::before { content: "▸"; margin-right: 0.5rem; color: var(--h-muted); }
+.tes-proj-table-btn:hover { text-decoration: underline; }
+.tes-proj-table-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); border-radius: 8px; }
+
+/* Modal acessível reusável */
+.modal-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(16, 36, 61, 0.55); display: flex; align-items: center; justify-content: center; padding: 1.5rem; animation: modal-fade 0.15s ease-out; }
+.modal-panel { background: var(--color-surface); color: var(--h-ink); border: 1px solid var(--h-line); border-radius: 16px; box-shadow: 0 24px 60px rgba(16, 36, 61, 0.28); width: 100%; max-height: 90vh; display: flex; flex-direction: column; animation: modal-rise 0.18s ease-out; }
+.modal-md { max-width: 520px; }
+.modal-lg { max-width: 760px; }
+.modal-xl { max-width: 1000px; }
+.modal-head { display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem 1.4rem; border-bottom: 1px solid var(--h-line); }
+.modal-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--h-ink); flex: 1 1 auto; line-height: 1.3; }
+.modal-close { flex: 0 0 auto; }
+.modal-body { padding: 1.25rem 1.4rem; overflow: auto; }
+.modal-body .table { font-size: 1rem; }
+.tes-proj-modal-table th, .tes-proj-modal-table td { padding: 0.7rem 0.75rem; }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal-panel { animation: none; } }
 
 /* Estado vazio (0 contas): onboarding centralizado */
 .tes-empty-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; padding: 3rem 1.5rem; border: 1px solid var(--h-line); border-radius: 20px; background: var(--color-surface); }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PageHeader } from '../../components/Fiori';
 import { OrganizationPicker } from '../../components/OrganizationPicker';
+import { Modal } from '../../components/Modal';
 import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
 import { IconBank, IconCash, IconCritical, IconWarning, Sparkline } from '../../components/icons';
@@ -68,6 +69,7 @@ export default function TesourariaPage() {
 
   // Estado vazio: o formulário só aparece depois do CTA (evita 2 caminhos redundantes).
   const [showFirstForm, setShowFirstForm] = useState(false);
+  const [showTable, setShowTable] = useState(false); // tabela detalhada da projeção em modal amplo
 
   // Nova conta
   const [organizationId, setOrganizationId] = useState('');
@@ -423,9 +425,12 @@ export default function TesourariaPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <details className="tes-proj-table">
-                <summary>Ver tabela detalhada</summary>
-                <table className="table" style={{ marginTop: '0.5rem' }}>
+              <button type="button" className="tes-proj-table-btn" onClick={() => setShowTable(true)}>
+                Ver tabela detalhada
+              </button>
+              <Modal open={showTable} onClose={() => setShowTable(false)} title="Previsão dos próximos meses — tabela detalhada" size="xl">
+                <p className="tes-proj-lead" style={{ marginBottom: '1rem' }}>{projSentence}</p>
+                <table className="table tes-proj-modal-table">
                   <caption className="sr-only">Previsão de saldo para 30, 60 e 90 dias, com entradas e saídas estimadas.</caption>
                   <thead>
                     <tr>
@@ -443,12 +448,12 @@ export default function TesourariaPage() {
                         <td className="num">{brl(c.opening)}</td>
                         <td className="num val-pos">+{brl(c.expectedInflows)}</td>
                         <td className="num val-neg">−{brl(c.expectedOutflows)}</td>
-                        <td className="num"><strong>{brl(c.projected)}</strong></td>
+                        <td className={`num${c.projected < 0 ? ' val-neg' : ''}`}><strong>{brl(c.projected)}</strong></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </details>
+              </Modal>
             </>
           )}
         </section>
