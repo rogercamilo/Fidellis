@@ -49,10 +49,10 @@ async function mock(page, state) {
     if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
     if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
     if (url.includes('/payables')) return route.fulfill({ json: payables });
+    // Reproduz o backend real: o POST cria, mas o GET /mine NÃO devolve o novo (ainda não vinculado).
+    // A correção do front deve, mesmo assim, mostrá-lo selecionado na lista.
     if (url.includes('/organizations') && method === 'POST') {
-      const created = { id: 'org2', name: 'Casa de Missão Belém', parentId: 'org1' };
-      orgList.push(created);
-      return route.fulfill({ json: created });
+      return route.fulfill({ json: { id: 'org2', name: 'Missão Quixelô', parentId: 'org1' } });
     }
     if (url.includes('/organizations')) return route.fulfill({ json: orgList });
     return route.fulfill({ json: {} });
@@ -100,7 +100,7 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
   }
   if (addOwner) {
     await page.click('.org-new > summary');
-    await page.fill('.org-new-row input', 'Casa de Missão Belém');
+    await page.fill('.org-new-row input', 'Missão Quixelô');
     await page.click('button:has-text("Adicionar")');
     await page.waitForSelector('.org-added');
     await page.waitForTimeout(300);

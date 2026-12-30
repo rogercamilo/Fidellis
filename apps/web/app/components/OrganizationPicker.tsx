@@ -36,22 +36,26 @@ export function OrganizationPicker({
   const [added, setAdded] = useState<string | null>(null); // confirmação do último cadastro
   const [open, setOpen] = useState(false); // disclosure controlado (fecha ao cadastrar)
 
-  const load = useCallback(
-    async (t: string) => {
-      try {
-        const list = await listMyOrganizations(t);
-        setOrgs(list);
-        if (!value && list[0]) onChange(list[0].id);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Falha ao carregar unidades.');
-      }
-    },
-    [value, onChange],
-  );
+  // `load` NÃO depende de `value` de propósito: se dependesse, cada troca de seleção
+  // re-buscaria e sobrescreveria a lista (derrubando um titular recém-criado que o
+  // backend ainda não devolve em /mine).
+  const load = useCallback(async (t: string) => {
+    try {
+      const list = await listMyOrganizations(t);
+      setOrgs(list);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha ao carregar unidades.');
+    }
+  }, []);
 
   useEffect(() => {
     if (token) void load(token);
   }, [token, load]);
+
+  // Auto-seleciona o primeiro quando a lista chega e nada está escolhido ainda.
+  useEffect(() => {
+    if (!value && orgs[0]) onChange(orgs[0].id);
+  }, [orgs, value, onChange]);
 
   async function add() {
     if (!token || !newName.trim()) return;
@@ -61,8 +65,14 @@ export function OrganizationPicker({
     try {
       const created = await createOrganization(token, name);
       setNewName('');
-      const list = await listMyOrganizations(token);
-      setOrgs(list);
+      // O reload pode ainda não trazer o recém-criado (ex.: /mine demora a vincular).
+      // Garante que ele apareça na lista e fique selecionável — senão o <select> cai
+      // no primeiro item e o cadastro "some".
+      const reloaded = await listMyOrganizations(token).catch(() => [] as Organization[]);
+      setOrgs((prev) => {
+        const base = reloaded.length ? reloaded : prev;
+        return base.some((o) => o.id === created.id) ? base : [...base, created];
+      });
       onChange(created.id);
       setOpen(false);
       setAdded(name); // mostra que entrou e já ficou selecionado
