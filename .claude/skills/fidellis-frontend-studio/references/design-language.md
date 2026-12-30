@@ -26,6 +26,32 @@ linguagem **própria**, destilada do público e da missão.
 4. **Jornada por papel e maturidade.** Novato e conselheiro veem profundidades diferentes do mesmo
    produto; a jornada cresce com a confiança do usuário.
 
+### Movimento com propósito (motion)
+
+O movimento serve à compreensão, nunca ao enfeite. Gráficos de BI podem animar (entrada de barras,
+transição de séries) para revelar relação e mudança; transições guiam o olho entre estados. Regra de
+alerta crítico: **todo indicador ou valor em posição crítica pulsa em vermelho**, chamando o olho para
+o número em questão (ex.: saldo projetado que fica negativo, caixa estourado, prazo vencido). Dois
+limites inegociáveis: (a) **o pulso vermelho nunca é o único canal** — sempre acompanha ícone + rótulo
+de alerta ("Atenção: saldo negativo"), para daltônicos e leitor de tela (use `role="alert"`/texto); e
+(b) **todo motion respeita `prefers-reduced-motion`** — degrada para um estado estático igualmente
+legível (ex.: moldura/badge vermelho fixo em vez do pulso). Motion que distrai sem informar é defeito.
+(c) **motion nunca custa contraste** (lição do axe AAA na Tesouraria): pulse o indicador crítico por
+**glow (`text-shadow`) com opacidade 1**, não por opacidade — pulsar opacidade derruba o contraste no
+frame baixo, pior ainda se houver um selo colorido **aninhado** (opacidades multiplicam). Se um selo
+precisar pulsar opacidade, use **piso alto** (≥0.85) e não o aninhe sob outro elemento que pulsa.
+Detalhes e mais padrões em `references/patterns-and-lessons.md`.
+
+### Ícones — nunca emoji
+
+**Proibido usar emoji na interface** (enfeite ou identificação). Para identificar algo com símbolo,
+use **ícone de verdade**: SVG inline (preferência) ou flaticons/biblioteca de ícones. Padrão: SVG com
+`currentColor` (herda a cor do contexto, funciona no tema claro/escuro e em alto contraste),
+`aria-hidden="true"`, e o significado SEMPRE em texto ao lado — o ícone nunca é o único canal. Motivo:
+emoji renderiza diferente por SO/fonte, não é acessível de forma previsível e destoa da dignidade
+estética. Como ainda não há biblioteca de ícones no `apps/web`, crie SVGs inline pequenos e reusáveis
+(ex. um `components/icons.tsx`) à medida que precisar.
+
 ## Estado atual do front (ponto de partida do retrofit)
 
 - **Stack:** Next.js 14.2 / React 18, CSS puro com tokens em `apps/web/app/globals.css` `:root`.

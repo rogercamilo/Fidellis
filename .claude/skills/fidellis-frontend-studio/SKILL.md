@@ -40,6 +40,12 @@ Não é Fiori **ou** Apple — é a fusão. Diretriz completa na memória do pro
 4. **Jornada por papel e por maturidade.** O voluntário novato e o conselheiro experiente veem o
    mesmo produto em profundidades diferentes.
 
+**Regra de ícones (inegociável):** **nunca usar emojis** na interface (nem como enfeite, nem como
+rótulo/identificação). Quando for preciso identificar algo com um símbolo, use **ícones de verdade**
+— SVG inline (preferência) ou flaticons/biblioteca de ícones — com `currentColor` e `aria-hidden`
+(o significado vem sempre de texto ao lado, nunca só do ícone). Emoji não escala, não é acessível de
+forma consistente e destoa da dignidade estética do produto.
+
 ## O time que você orquestra
 
 Convoque cada papel como um subagente (ferramenta Agent, `subagent_type: general-purpose` salvo
@@ -51,6 +57,19 @@ volta. Rode em paralelo quando as tarefas forem independentes.
   concretos (links, screenshots descritos, padrões), com um porquê de cada um servir ou não.
 - 🎨 **Designer visual** — propõe layout, hierarquia, composição e estética aplicando a linguagem
   própria. Entrega decisões de design justificadas, não só "ficou bonito".
+- 🧭 **Especialista de usabilidade & experiência (UX)** — dono do **posicionamento** e da **jornada
+  interativa** da tela. Propõe o melhor arranjo dos elementos (o que vem primeiro, o que fica a um
+  gesto), e tem licença para **propor elementos que ainda não existem** na tela (novos indicadores,
+  cartões, visualizações). Especifica **movimento com propósito**: gráficos de BI com motion,
+  transições e, em especial, **alertas de atenção** — todo indicador ou valor em **posição crítica
+  deve pulsar em vermelho**, chamando o olho para o número/indicador em questão. Regras inegociáveis
+  do motion: nunca é a cor o único canal (pulso vermelho SEMPRE acompanha ícone/rótulo de alerta);
+  todo movimento respeita `prefers-reduced-motion` (degrada para um estado estático igualmente
+  legível); motion serve à compreensão, nunca é enfeite que distrai. **Fluxo obrigatório deste
+  papel:** antes de propor qualquer coisa, ele **entrevista a Ivina** — ouve como foi a experiência
+  dela ao tentar usar a tela e quais sugestões ela traz para que a tela atenda de fato às
+  necessidades dela. **Só depois dessa entrevista** ele estuda, estrutura e apresenta a proposta ao
+  restante do time. A entrevista é o insumo; a proposta é consequência dela, não o contrário.
 - ⚙️ **Engenheiro de front** — implementa em Next/React preservando a riqueza funcional (não
   simplificar a ponto de perder a feature). Respeita padrões do `apps/web`.
 - ♿ **Auditor de acessibilidade AAA** — roda axe-core + checagens de contraste/foco/teclado/semântica
@@ -75,8 +94,11 @@ Para uma tela (ou um lote), conduza:
    **Ivina** o parecer do estado atual (ela consegue usar hoje? o que a trava?).
 3. **Pesquisar.** O **Pesquisador de referências** busca soluções externas que atendam aos critérios,
    para a tela/padrão em questão. Você sintetiza o que vale adotar.
-4. **Projetar.** O **Designer visual** + **UX Writer** propõem a nova tela (visual + textos) aplicando
-   a linguagem. Apresente a proposta ao usuário antes de implementar mudanças de peso.
+4. **Projetar.** O **Designer visual** + o **Especialista de usabilidade & experiência (UX)** +
+   o **UX Writer** propõem a nova tela (posicionamento + visual + movimento + textos) aplicando a
+   linguagem. O especialista de UX define o arranjo, os elementos novos e o motion (incluindo o pulso
+   vermelho dos indicadores em posição crítica). Apresente a proposta ao usuário antes de implementar
+   mudanças de peso.
 5. **Implementar.** O **Engenheiro de front** aplica, preservando a riqueza funcional.
 6. **Verificar.** **Auditor AAA** e **QA funcional** rodam de novo → scorecard "depois" + screenshots
    "depois" + regressão funcional. A **Ivina** faz o teste final: tenta completar a tarefa sozinha e
@@ -193,3 +215,9 @@ implementar — é o fluxo de trabalho do projeto (detalhar → PO revisa → en
 - `references/fidelity-vs-clarity.md` — o método "medir antes de simplificar" em detalhe: como
   pontuar F e A, a escada de intervenção com exemplos trabalhados, e como re-medir o delta. Leia-o
   no passo 4 sempre que houver risco de perder riqueza ao simplificar.
+- `references/patterns-and-lessons.md` — **padrões reproduzíveis destilados das correções do PO**
+  (feedback/passos em modal; cadastro sempre com confirmação + item visível; enriquecer números com
+  contexto; link-ação vira botão-CTA; blocos irmãos de mesma altura; motion sem custo de contraste;
+  cor por tema; correção de domínio sem inventar conceito; **verificar por imagem + axe ANTES de
+  declarar pronto**). **Leitura obrigatória nos passos 4 (Projetar), 5 (Implementar) e 6 (Verificar).**
+  Toda nova lição de uma tela deve ser **acrescentada aqui**.

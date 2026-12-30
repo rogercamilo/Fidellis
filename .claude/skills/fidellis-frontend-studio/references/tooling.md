@@ -45,6 +45,13 @@ Complemente o que o axe não cobre com checagens manuais que importam para a Ivi
 
 Scorecard por tela: `AAA: X violações (crít/sério/moderado)`, com delta antes→depois.
 
+**Regra de processo (inegociável, lição cara):** verifique **por imagem + axe ANTES de declarar
+pronto**. Validar só por código + persona + `tsc` deixou passar vários defeitos visuais na Tesouraria
+que o PO pegou em rodadas sucessivas. Rode o `shoot-<tela>.mjs` e **leia o PNG** a cada mudança
+visível; rode o `axe-<tela>.mjs` nos **estados-chave × temas (claro/escuro)** — AA é obrigatório,
+AAA-7:1 de acento é resíduo aceitável. Animações variam o contraste por timing: rode o axe algumas
+vezes. Modelo pronto: `harness/axe-tesouraria.mjs`. Mais padrões em `references/patterns-and-lessons.md`.
+
 ## Harness de preview — VER a tela como imagem (pronto, use-o)
 
 Existe um harness pronto em `../harness/` (irmão deste `references/`), que captura screenshots dos

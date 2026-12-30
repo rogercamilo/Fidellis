@@ -1,0 +1,138 @@
+# Padrões reproduzíveis & lições (destilado das correções do PO)
+
+Este arquivo transforma o feedback do PO em **padrões que o time reaplica** nas próximas telas —
+decisões, elementos, controles e efeitos. Não é teoria: cada item nasceu de uma correção real
+(a primeira grande colheita foi a **Tesouraria**, dez/2026). Leia-o no passo **4 (Projetar)** e
+no **5 (Implementar)**. Quando uma nova tela gerar uma lição, **registre-a aqui**.
+
+## Princípio-guia das correções
+
+O PO corrige sempre na mesma direção: **o usuário precisa ver o que está acontecendo, entender o que
+o número significa, e ter certeza de que o que fez foi salvo** — com dignidade estética. Toda dúvida
+("deu certo?", "é muito ou pouco?", "cadê o que cadastrei?", "o que é isso?") é atrito a eliminar.
+
+## A. Feedback e passos de ação → modal amplo, nunca no topo
+
+**Lição:** mensagens de resultado no topo da página passam despercebidas — a página fica na altura do
+bloco e o usuário não vê o aviso. Vale para sucesso, erro e etapas de confirmação.
+
+**Padrão a reproduzir:**
+- **Passos de uma ação** (conferir → confirmar → resultado) acontecem num **modal amplo e
+  centralizado**, que dá destaque e escurece o fundo.
+- **Resultado (sucesso/erro)** aparece **dentro do mesmo modal** — sucesso com check verde
+  (`IconCheck`, classe `.tes-done`) e os dados do que aconteceu (ex.: novos saldos); erro em alerta.
+- **Validação "faltou preencher"** fica **inline, ao lado do botão** (pertence aos campos), nunca no topo.
+- O **único feedback global aceitável no topo** é falha de carregamento da página inteira.
+- Componente: **`components/Modal.tsx`** — reusável e acessível: `role="dialog"` + `aria-modal` +
+  `aria-labelledby`, Esc e backdrop fecham, **foco preso** (Tab/Shift+Tab em laço), foco no fechar ao
+  abrir e **devolvido ao gatilho** ao fechar, **scroll lock**, `prefers-reduced-motion`, e
+  **renderizado por portal no `document.body`** (senão `position:fixed` ancora em ancestral com
+  `transform`, ex. `.rise`, e o modal "gruda" num canto).
+
+## B. Todo cadastro/ação dá feedback visível E mostra o que foi salvo
+
+**Lição:** criar algo sem confirmação, ou salvar sem o item aparecer em lugar nenhum, deixa o usuário
+**inseguro sobre a consistência do processo** — mesmo que tenha funcionado.
+
+**Padrão:** após salvar, (1) confirme explicitamente ("X foi cadastrado e já está selecionado…"), e
+(2) **mostre o item** no seu lugar (selecionado na lista, na tabela, no card). Se o backend ainda não
+devolve o recém-criado, faça **merge defensivo no estado local** para ele aparecer — e **registre a
+pendência de backend** (memória de projeto). Veja também C (bug de estado).
+
+## C. Elemento controlado não pode ser clobberado por re-fetch
+
+**Lição (bug real):** um `useEffect`/callback de carga que **depende do `value`** re-busca a cada
+troca de seleção e **sobrescreve a lista**, derrubando itens recém-criados; o `value` cai fora das
+opções e o `<select>` volta ao primeiro. Sintoma: "a mensagem diz que selecionou, mas o listbox não".
+
+**Padrão:** a função de carga **não depende do valor selecionado**; o auto-select do primeiro item é
+um **efeito separado** que só age quando nada está escolhido. Garanta que o item recém-criado esteja
+na lista local (merge) para ser selecionável.
+
+## D. Enriquecer cartões de número com contexto (propor elementos novos)
+
+**Lição:** um número isolado não responde "é muito ou pouco? quanto posso usar?". O PO pede **mais
+contexto** — é trabalho do Especialista de UX **propor elementos que não existem**.
+
+**Padrão (exemplos que funcionaram no herói da Tesouraria):**
+- **Livre × comprometido:** "Disponível para usar" = saldo − obrigações já previstas; mostra quanto
+  do total realmente se pode mexer. (Dado: cruzar com contas a pagar em aberto.)
+- **Composição/segurança:** "onde está o dinheiro" (% banco × % caixa físico) — leitura de liquidez.
+- **Tendência em palavras:** dê o **equivalente textual** de qualquer gráfico decorativo
+  (`aria-hidden`), senão leitor de tela não recebe a informação.
+- Regra: contexto entra **sem poluir** — faixa enxuta, separada, abaixo do essencial (revelação
+  progressiva). Cada conceito novo vem com o "?" pedagógico (`TermHint` + verbete em `terms.ts`).
+
+## E. Links que são ação viram botão com afordância
+
+**Lição:** a ação mais comum não pode parecer um link num box plano; e deve estar **em evidência,
+perto do topo** (ex.: "Registrar dízimo/oferta" logo abaixo do alerta, não no rodapé).
+
+**Padrão (botão-CTA):** badge circular com **ícone de verdade**, título + subtítulo de apoio, **seta
+que avança no hover** (`IconArrowRight`), fundo com acento, leve elevação no hover, foco AAA visível,
+`prefers-reduced-motion`. Posicione a ação principal onde o olho chega primeiro.
+
+## F. Blocos irmãos "sempre abertos" e de mesma altura
+
+**Lição:** o PO quer blocos de ação **sempre visíveis** (não atrás de `<details>`) e **alinhados
+(mesma altura)**. Se um fica menor, **encha com informação útil** — nunca espaço vazio.
+
+**Padrão:** grade com `align-items: stretch` + painéis `display:flex; flex-direction:column`. O
+"recheio" do bloco menor deve ser **acionável/relevante** ao próprio bloco (ex.: no painel de
+transferência, a lista "Saldo de cada conta, para consultar" ajuda a decidir de onde tirar).
+
+## G. Efeitos/motion NÃO podem custar contraste
+
+**Lição (pego pelo axe AAA):** pulsar **opacidade** derruba o contraste no frame de baixa opacidade —
+pior quando um selo colorido está **aninhado** num elemento que também pulsa (opacidades multiplicam).
+
+**Padrão para indicador crítico:**
+- Pulse por **glow (`text-shadow`)** mantendo **opacidade 1** — o número continua chamando o olho
+  sem perder contraste; nada aninhado é diluído.
+- Se precisar pulsar opacidade (selos), use **piso alto** (ex.: 0.85) e **não aninhe** sob outro
+  elemento que pulsa.
+- Pulso crítico é **sempre** acompanhado de **ícone + rótulo + "o que fazer"** (nunca só cor) e
+  degrada com `prefers-reduced-motion` para estado estático legível (moldura/badge fixo).
+
+## H. Contraste é por tema — nunca cor fixa
+
+**Lição:** rótulos/ajuda com **cor fixa** (ex.: `#3f536b`) somem no tema escuro; o token `danger`
+calibrado para fundo claro reprova AA nos **números grandes** do dark (2.82:1).
+
+**Padrão:** cores saem de **tokens que adaptam ao tema**. Rótulos no dark usam texto de alto
+contraste; ajuda, muted legível. Valores críticos no dark usam um **vermelho mais claro** (ex.
+`#ff6b6b`) para passar o AA de texto grande. **Rode o axe nos dois temas** (claro e escuro).
+
+## I. Correção de domínio: não invente conceitos; confirme o vocabulário
+
+**Lição:** o seletor sugeria "procurar/criar outra **comunidade**" — conceito que **não existe**. A
+comunidade é única; as contas pertencem ao **CNPJ principal** ou a CNPJs de **casas de missão/
+empreendimentos** que ela administra.
+
+**Padrão:** quando o domínio for sensível, **não adivinhe o termo** — proponha e **confirme com o PO**
+(fluxo detalhar → PO revisa → codar; ver memória de termos do ofício). Em componente **compartilhado**,
+torne os textos **configuráveis por props** (defaults preservam as outras telas) em vez de reescrever
+globalmente. Registre no `terms.ts` os conceitos novos com explicação clara.
+
+## J. Processo: verificar POR IMAGEM + axe ANTES de declarar pronto
+
+**Lição (a mais cara):** validar só por código + persona + `tsc` deixou passar defeitos **visuais**
+que o PO pegou em várias rodadas. Análise de código não revela o defeito renderizado.
+
+**Padrão inegociável:**
+- Rode o **harness/screenshot a cada mudança visível** e **leia o PNG** (Designer + Ivina avaliam a
+  imagem, não o código). Estenda as fixtures/estados da tela (ex.: `shoot-<tela>.mjs`).
+- Rode **axe-core AAA** (`axe-<tela>.mjs`) nos **estados-chave × temas** antes de fechar; trate AA
+  como obrigatório, documente o resíduo AAA-7:1 de acento como aceitável (AA + significado em texto).
+- Só então declare pronto e escreva o dossiê. Atenção: **animações causam variação por timing** no
+  axe — rode algumas vezes.
+
+## Componentes/efeitos reusáveis já disponíveis (reaproveite)
+
+- `components/Modal.tsx` — modal acessível por portal (A).
+- `components/icons.tsx` — SVGs inline (`IconBank/IconCash/IconWarning/IconCritical/IconCheck/
+  IconClose/IconArrowRight/Sparkline`). **Nunca emoji.**
+- `components/TermHint.tsx` + `lib/terms.ts` — pedagogia (o "?" acessível + glossário).
+- Padrão de feedback: validação inline + resultado em modal (`.tes-done`, `IconCheck`).
+- Efeito de alerta crítico: glow + ícone + rótulo + `role=alert` + reduced-motion.
+- Harness: `shoot-<tela>.mjs` (estados/temas/fluxos) e `axe-<tela>.mjs` (AAA).
