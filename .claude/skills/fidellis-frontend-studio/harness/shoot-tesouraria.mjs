@@ -42,6 +42,7 @@ async function mock(page, state) {
   await page.route('**/api/**', (route) => {
     const url = route.request().url();
     if (url.includes('/treasury/transfers')) return route.fulfill({ json: { outflowId: 'o1', inflowId: 'i1', amount: 500 } });
+    if (url.includes('/treasury/accounts') && route.request().method() === 'POST') return route.fulfill({ json: { id: 'a9', organizationId: 'org1', name: 'Nova', kind: 'bank', openingBalance: 0, balance: 0, active: true } });
     if (url.includes('/treasury/accounts')) return route.fulfill({ json: accounts });
     if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
     if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
@@ -54,7 +55,7 @@ async function mock(page, state) {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 
-async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null } = {}) {
+async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null, createAccount = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   // injeta sessão + tema ANTES de qualquer script da página rodar
@@ -79,13 +80,20 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
     await page.waitForSelector('.modal-panel');
     if (transfer === 'done') {
       await page.click('button:has-text("Confirmar transferência")');
-      await page.waitForSelector('.tes-tr-done');
+      await page.waitForSelector('.tes-done');
     }
+    await page.waitForTimeout(300);
+  }
+  if (createAccount) {
+    await page.selectOption('#org-select', 'org1');
+    await page.fill('#acc-name', 'Conta nova de teste');
+    await page.click('button:has-text("Criar conta")');
+    await page.waitForSelector('.tes-done');
     await page.waitForTimeout(300);
   }
   const file = `${OUT}/${name}.png`;
   // modal usa position:fixed → fullPage distorce; captura só a viewport nesses casos.
-  await page.screenshot({ path: file, fullPage: !openModal && !transfer });
+  await page.screenshot({ path: file, fullPage: !openModal && !transfer && !createAccount });
   console.log('✓', file);
   await ctx.close();
 }
@@ -102,6 +110,8 @@ await shoot('tes-row1-dark-desktop', DESKTOP, 'warn', { theme: 'dark' });
 // Fluxo de transferência no modal: conferência e sucesso (tema escuro)
 await shoot('tes-transfer-review-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'review' });
 await shoot('tes-transfer-done-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'done' });
+// Sucesso do criar conta no modal (tema escuro)
+await shoot('tes-account-done-dark', DESKTOP, 'ok', { theme: 'dark', createAccount: true });
 
 await browser.close();
 console.log('Pronto. Screenshots em', OUT);

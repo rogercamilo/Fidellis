@@ -59,8 +59,9 @@ function projectionSentence(consolidated: number, cf: CashFlowProjection[]): str
 
 export default function TesourariaPage() {
   const [token, setToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // falha de carregamento (topo)
+  const [accountError, setAccountError] = useState<string | null>(null); // validação/erro do criar conta (inline)
+  const [accountDone, setAccountDone] = useState<string | null>(null); // sucesso do criar conta (modal)
   const [accounts, setAccounts] = useState<TreasuryAccount[]>([]);
   const [consolidated, setConsolidated] = useState(0);
   const [cashflow, setCashflow] = useState<CashFlowProjection[]>([]);
@@ -116,19 +117,23 @@ export default function TesourariaPage() {
 
   async function addAccount(e: React.FormEvent) {
     e.preventDefault();
-    setError(null); setSuccess(null);
-    if (!token) return setError(ERR.session);
-    if (!organizationId || !name) return setError(ERR.accountFields);
+    setAccountError(null);
+    if (!token) return setAccountError(ERR.session);
+    if (!organizationId || !name) return setAccountError(ERR.accountFields);
     try {
       const created = name;
       await createTreasuryAccount(token, { organizationId, name, kind, openingBalance: Number(opening || '0') });
       setName(''); setOpening('');
+      setShowFirstForm(false);
       await refresh(token);
-      setSuccess(`Conta "${created}" criada. O saldo dela já entra no total da comunidade.`);
+      setAccountDone(`Conta "${created}" criada. O saldo dela já entra no total da comunidade.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : ERR.generic);
+      setAccountError(err instanceof Error ? err.message : ERR.generic);
     }
   }
+
+  // Fecha o modal de sucesso do criar conta.
+  function closeAccountDone() { setAccountDone(null); }
 
   // Passo 1: validar e abrir o modal de confirmação. Erros de preenchimento ficam
   // inline (ao lado do botão); o resto do fluxo acontece no modal.
@@ -218,7 +223,15 @@ export default function TesourariaPage() {
       />
 
       {error && <p className="error-text" role="alert">{error}</p>}
-      {success && <p className="tes-success" role="status" aria-live="polite">{success}</p>}
+
+      {/* Sucesso do criar conta em modal (vale para o onboarding e o painel). */}
+      <Modal open={!!accountDone} onClose={closeAccountDone} title="Conta criada" size="md">
+        <div className="tes-done" role="status" aria-live="polite">
+          <span className="tes-done-ico" aria-hidden="true"><IconCheck size={40} /></span>
+          <p>{accountDone}</p>
+          <button className="btn btn-primary" type="button" onClick={closeAccountDone}>Fechar</button>
+        </div>
+      </Modal>
 
       {/* Estado vazio: onboarding com CTA grande central. Não mostra situação/projeção. */}
       {accounts.length === 0 ? (
@@ -273,6 +286,7 @@ export default function TesourariaPage() {
                   />
                   <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
                 </div>
+                {accountError && <p className="error-text" role="alert">{accountError}</p>}
                 <button className="btn btn-primary" type="submit">Criar conta</button>
               </form>
             </Panel>
@@ -523,8 +537,8 @@ export default function TesourariaPage() {
               size="lg"
             >
               {transferDone ? (
-                <div className="tes-tr-done" role="status" aria-live="polite">
-                  <span className="tes-tr-done-ico" aria-hidden="true"><IconCheck size={40} /></span>
+                <div className="tes-done" role="status" aria-live="polite">
+                  <span className="tes-done-ico" aria-hidden="true"><IconCheck size={40} /></span>
                   <p>{transferDone}</p>
                   <button className="btn btn-primary" type="button" onClick={closeTransfer}>Fechar</button>
                 </div>
@@ -612,6 +626,7 @@ export default function TesourariaPage() {
                 />
                 <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
               </div>
+              {accountError && <p className="error-text" role="alert">{accountError}</p>}
               <button className="btn btn-primary" type="submit">Criar conta</button>
             </form>
           </Panel>
