@@ -657,25 +657,31 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 /* Atalho discreto para o Caixa */
 .tes-shortcut { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; min-height: 44px; padding: 0.6rem 0.85rem; color: var(--color-primary); font-size: 0.95rem; font-weight: 600; text-decoration: none; background: color-mix(in srgb, var(--color-primary) 7%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent); border-radius: 10px; }
 .tes-shortcut:hover { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+/* Variante no topo (entre o alerta e a grade): largura cheia, respiro abaixo. */
+.tes-shortcut-top { margin: 0 0 1.25rem; }
 .tes-shortcut:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); }
-/* Ação rara: cadastrar conta nova, atrás de disclosure */
-.tes-raro { border: 1px solid var(--h-line); border-radius: 12px; background: var(--color-surface); overflow: hidden; }
-.tes-raro > summary { cursor: pointer; padding: 0.85rem 1.1rem; font-weight: 600; color: var(--h-ink); min-height: 44px; display: flex; align-items: center; list-style: none; }
-.tes-raro > summary::-webkit-details-marker { display: none; }
-.tes-raro > summary::before { content: "▸"; margin-right: 0.6rem; color: var(--h-muted); }
-.tes-raro[open] > summary::before { content: "▾"; }
-.tes-raro > summary:focus-visible { outline: none; box-shadow: inset 0 0 0 3px rgba(0, 112, 242, 0.45); border-radius: 12px; }
 
 /* ===== Grade de largura cheia (desktop >=1024px; mobile 1 coluna) ===== */
 .tes-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 .tes-row1, .tes-row3 { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 @media (min-width: 1024px) {
   .tes-row1 { grid-template-columns: 7fr 5fr; align-items: stretch; }
-  .tes-row3 { grid-template-columns: 7fr 5fr; align-items: start; }
+  .tes-row3 { grid-template-columns: 7fr 5fr; align-items: stretch; }
   .tes-row3.is-single { grid-template-columns: 1fr; }
 }
+/* Os dois painéis de "O que fazer aqui" sempre abertos e com a mesma altura. */
+.tes-row3 > .panel { display: flex; flex-direction: column; }
+.tes-row3 > .panel > .panel-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+/* Referência de saldos dentro do painel de transferência (preenche a altura, no rodapé). */
+.tes-tr-ref { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--h-line); }
+.tes-tr-ref-title { display: block; color: var(--h-muted); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.4rem; }
+.tes-tr-ref-list { list-style: none; margin: 0; padding: 0; }
+.tes-tr-ref-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--h-line); }
+.tes-tr-ref-list li:last-child { border-bottom: none; }
+.tes-tr-ref-id { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--h-ink); font-size: 0.9rem; min-width: 0; }
+.tes-tr-ref-ico { display: inline-flex; color: var(--h-muted); flex: 0 0 auto; }
+.tes-tr-ref-list strong { font-variant-numeric: tabular-nums; flex: 0 0 auto; color: var(--h-ink); }
 .tes-grid .tes-hero { margin-bottom: 0; }
-.tes-row3-side { display: flex; flex-direction: column; gap: 0.75rem; }
 
 /* Herói: número à esquerda, sparkline à direita (desktop) */
 .tes-hero-main { display: flex; flex-direction: column; gap: 1rem; }

@@ -291,6 +291,11 @@ export default function TesourariaPage() {
         </div>
       )}
 
+      {/* Atalho de ação mais comum: registrar dízimo/oferta recebido — logo abaixo do alerta. */}
+      <Link href="/dashboard/caixa" className="tes-shortcut tes-shortcut-top">
+        Recebeu dízimo ou oferta? Registre no Caixa →
+      </Link>
+
       <div className="tes-grid">
       {/* Linha 1: herói (7/12) + painel de projeção (5/12) */}
       <div className="tes-row1">
@@ -523,47 +528,59 @@ export default function TesourariaPage() {
                 </div>
               </div>
             )}
+
+            {/* Referência: saldo de cada conta, para decidir de onde tirar sem subir a página. */}
+            <div className="tes-tr-ref">
+              <span className="tes-tr-ref-title">Saldo de cada conta, para consultar</span>
+              <ul className="tes-tr-ref-list">
+                {accounts.map((a) => (
+                  <li key={a.id}>
+                    <span className="tes-tr-ref-id">
+                      <span className="tes-tr-ref-ico" aria-hidden="true">{a.kind === 'cash' ? <IconCash size={15} /> : <IconBank size={15} />}</span>
+                      {a.name}
+                    </span>
+                    <strong>{brl(a.balance ?? 0)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Panel>
           )}
 
-          <div className="tes-row3-side">
-            <Link href="/dashboard/caixa" className="tes-shortcut">Recebeu dízimo ou oferta? Registre no Caixa →</Link>
-
-            <details className="tes-raro">
-              <summary>Precisa cadastrar uma conta nova?</summary>
-              <Panel title="Nova conta">
-                <form onSubmit={addAccount}>
-                  <div className="field">
-                    <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
-                    <p className="field-help">a comunidade ou setor dono dessa conta</p>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="acc-name">Nome da conta</label>
-                    <input
-                      id="acc-name" value={name} onChange={(e) => setName(e.target.value)}
-                      placeholder="ex.: Banco do Brasil, Caixa da secretaria"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="acc-kind">É banco ou caixa?</label>
-                    <select id="acc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-                      <option value="bank">Banco</option>
-                      <option value="cash">Caixa (dinheiro físico)</option>
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="acc-open">Saldo inicial (R$)</label>
-                    <input
-                      id="acc-open" type="number" step="0.01" placeholder="0,00"
-                      value={opening} onChange={(e) => setOpening(e.target.value)}
-                    />
-                    <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
-                  </div>
-                  <button className="btn btn-primary" type="submit">Criar conta</button>
-                </form>
-              </Panel>
-            </details>
-          </div>
+          <Panel title="Cadastrar uma conta nova" className="tes-newacc">
+            <p className="field-help" style={{ marginTop: 0 }}>
+              Use quando a comunidade abrir um banco ou começar um caixa que ainda não está aqui.
+            </p>
+            <form onSubmit={addAccount}>
+              <div className="field">
+                <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
+                <p className="field-help">a comunidade ou setor dono dessa conta</p>
+              </div>
+              <div className="field">
+                <label htmlFor="acc-name">Nome da conta</label>
+                <input
+                  id="acc-name" value={name} onChange={(e) => setName(e.target.value)}
+                  placeholder="ex.: Banco do Brasil, Caixa da secretaria"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="acc-kind">É banco ou caixa?</label>
+                <select id="acc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+                  <option value="bank">Banco</option>
+                  <option value="cash">Caixa (dinheiro físico)</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="acc-open">Saldo inicial (R$)</label>
+                <input
+                  id="acc-open" type="number" step="0.01" placeholder="0,00"
+                  value={opening} onChange={(e) => setOpening(e.target.value)}
+                />
+                <p className="field-help">quanto essa conta já tem hoje; deixe em branco se começa do zero</p>
+              </div>
+              <button className="btn btn-primary" type="submit">Criar conta</button>
+            </form>
+          </Panel>
         </div>
       </section>
       </div>
