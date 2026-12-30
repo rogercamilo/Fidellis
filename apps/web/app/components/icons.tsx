@@ -66,6 +66,16 @@ export function IconCritical(props: IconProps) {
   );
 }
 
+/** Seta para a direita — avançar/ir para. */
+export function IconArrowRight(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 /** Sucesso — círculo com check, para confirmação de ação concluída. */
 export function IconCheck(props: IconProps) {
   return (

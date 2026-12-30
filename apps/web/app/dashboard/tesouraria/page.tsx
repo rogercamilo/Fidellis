@@ -8,7 +8,7 @@ import { OrganizationPicker } from '../../components/OrganizationPicker';
 import { Modal } from '../../components/Modal';
 import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
-import { IconBank, IconCash, IconCheck, IconCritical, IconWarning, Sparkline } from '../../components/icons';
+import { IconArrowRight, IconBank, IconCash, IconCheck, IconCritical, IconWarning, Sparkline } from '../../components/icons';
 import {
   createTreasuryAccount, listPayables, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
   type CashFlowProjection, type LoginResult, type TreasuryAccount,
@@ -326,8 +326,13 @@ export default function TesourariaPage() {
       )}
 
       {/* Atalho de ação mais comum: registrar dízimo/oferta recebido — logo abaixo do alerta. */}
-      <Link href="/dashboard/caixa" className="tes-shortcut tes-shortcut-top">
-        Recebeu dízimo ou oferta? Registre no Caixa →
+      <Link href="/dashboard/caixa" className="tes-cta">
+        <span className="tes-cta-ico" aria-hidden="true"><IconCash size={22} /></span>
+        <span className="tes-cta-main">
+          <strong>Recebeu dízimo ou oferta?</strong>
+          <span className="tes-cta-sub">Registre a entrada no Caixa</span>
+        </span>
+        <span className="tes-cta-go" aria-hidden="true"><IconArrowRight size={20} /></span>
       </Link>
 
       <div className="tes-grid">
