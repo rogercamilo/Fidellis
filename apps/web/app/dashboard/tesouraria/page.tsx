@@ -27,6 +27,16 @@ const ERR = {
   generic: 'Algo deu errado e a ação não foi concluída. Tente de novo em instantes.',
 };
 
+// Vocabulário do titular da conta: a comunidade é única; a conta pertence ao CNPJ principal
+// ou ao CNPJ de uma casa de missão/empreendimento que ela administra (não é "outra comunidade").
+const accountOwnerCopy = {
+  label: 'A qual CNPJ esta conta pertence?',
+  help: 'Pode ser o CNPJ principal da comunidade ou o de uma casa de missão/empreendimento. O principal já vem marcado.',
+  addSummary: 'Cadastrar casa de missão ou empreendimento',
+  addPlaceholder: 'Nome da casa de missão ou empreendimento',
+  addHelp: 'uma casa de missão ou empreendimento administrado pela comunidade (tem CNPJ próprio).',
+};
+
 type HeroMode = 'empty' | 'single' | 'list' | 'crowded';
 function heroMode(n: number): HeroMode {
   if (n === 0) return 'empty';
@@ -262,7 +272,7 @@ export default function TesourariaPage() {
             <Panel title="Nova conta">
               <form onSubmit={addAccount}>
                 <div className="field">
-                  <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
+                  <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} {...accountOwnerCopy} />
                 </div>
                 <div className="field">
                   <label htmlFor="acc-name">Nome da conta</label>
@@ -601,8 +611,7 @@ export default function TesourariaPage() {
             </p>
             <form onSubmit={addAccount}>
               <div className="field">
-                <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} />
-                <p className="field-help">a comunidade ou setor dono dessa conta</p>
+                <OrganizationPicker token={token} value={organizationId} onChange={setOrganizationId} {...accountOwnerCopy} />
               </div>
               <div className="field">
                 <label htmlFor="acc-name">Nome da conta</label>

@@ -39,15 +39,22 @@ const payables = [
 ];
 
 async function mock(page, state) {
+  const orgList = [...organizations]; // stateful: um titular cadastrado passa a aparecer nas GETs
   await page.route('**/api/**', (route) => {
     const url = route.request().url();
+    const method = route.request().method();
     if (url.includes('/treasury/transfers')) return route.fulfill({ json: { outflowId: 'o1', inflowId: 'i1', amount: 500 } });
-    if (url.includes('/treasury/accounts') && route.request().method() === 'POST') return route.fulfill({ json: { id: 'a9', organizationId: 'org1', name: 'Nova', kind: 'bank', openingBalance: 0, balance: 0, active: true } });
+    if (url.includes('/treasury/accounts') && method === 'POST') return route.fulfill({ json: { id: 'a9', organizationId: 'org1', name: 'Nova', kind: 'bank', openingBalance: 0, balance: 0, active: true } });
     if (url.includes('/treasury/accounts')) return route.fulfill({ json: accounts });
     if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
     if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
     if (url.includes('/payables')) return route.fulfill({ json: payables });
-    if (url.includes('/organizations')) return route.fulfill({ json: organizations });
+    if (url.includes('/organizations') && method === 'POST') {
+      const created = { id: 'org2', name: 'Casa de Missão Belém', parentId: 'org1' };
+      orgList.push(created);
+      return route.fulfill({ json: created });
+    }
+    if (url.includes('/organizations')) return route.fulfill({ json: orgList });
     return route.fulfill({ json: {} });
   });
 }
@@ -55,7 +62,7 @@ async function mock(page, state) {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 
-async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null, createAccount = false } = {}) {
+async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null, createAccount = false, addOwner = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   // injeta sessão + tema ANTES de qualquer script da página rodar
@@ -91,9 +98,17 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
     await page.waitForSelector('.tes-done');
     await page.waitForTimeout(300);
   }
+  if (addOwner) {
+    await page.click('.org-new > summary');
+    await page.fill('.org-new-row input', 'Casa de Missão Belém');
+    await page.click('button:has-text("Adicionar")');
+    await page.waitForSelector('.org-added');
+    await page.waitForTimeout(300);
+  }
   const file = `${OUT}/${name}.png`;
   // modal usa position:fixed → fullPage distorce; captura só a viewport nesses casos.
   await page.screenshot({ path: file, fullPage: !openModal && !transfer && !createAccount });
+
   console.log('✓', file);
   await ctx.close();
 }
@@ -112,6 +127,8 @@ await shoot('tes-transfer-review-dark', DESKTOP, 'ok', { theme: 'dark', transfer
 await shoot('tes-transfer-done-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'done' });
 // Sucesso do criar conta no modal (tema escuro)
 await shoot('tes-account-done-dark', DESKTOP, 'ok', { theme: 'dark', createAccount: true });
+// Cadastro de titular (casa de missão/empreendimento) com confirmação (tema escuro)
+await shoot('tes-add-owner-dark', DESKTOP, 'ok', { theme: 'dark', addOwner: true });
 
 await browser.close();
 console.log('Pronto. Screenshots em', OUT);
