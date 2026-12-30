@@ -67,6 +67,24 @@ const snapshots = [
   { id: 's1', year: 2026, quarter: null, status: 'draft', hash: 'a1b2c3d4e5f6', generatedBy: 'Equipe Demo', approvedBy: null, approvedAt: null, createdAt: '2026-12-20T10:00:00Z' },
 ];
 
+// ---- Tesouraria (estado em memória, para o demo ser funcional) ----
+const treasuryAccounts = [
+  { id: 'ta1', organizationId: 'org1', name: 'Banco do Brasil', kind: 'bank', openingBalance: 28000, balance: 28000, active: true },
+  { id: 'ta2', organizationId: 'org1', name: 'Caixa Econômica', kind: 'bank', openingBalance: 5230.5, balance: 5230.5, active: true },
+  { id: 'ta3', organizationId: 'org1', name: 'Caixa da secretaria', kind: 'cash', openingBalance: 3000, balance: 3000, active: true },
+];
+const treasuryConsolidated = () => treasuryAccounts.reduce((s, a) => s + a.balance, 0);
+const treasuryBalanceData = () => ({ organizationIds: ['org1'], balance: treasuryConsolidated() });
+// Projeção que aperta no fim (mostra o aviso âmbar, o BI colorido e a sparkline em queda).
+const treasuryCashflowData = () => {
+  const opening = treasuryConsolidated();
+  return [
+    { horizonDays: 30, opening, expectedInflows: 8200, expectedOutflows: 6000, projected: opening + 2200 },
+    { horizonDays: 60, opening, expectedInflows: 8200, expectedOutflows: 16000, projected: opening - 7800 },
+    { horizonDays: 90, opening, expectedInflows: 8200, expectedOutflows: 42000, projected: opening - 33800 },
+  ];
+};
+
 let installed = false;
 
 const PREVIEW_KEY = 'fidellis.preview';
@@ -118,6 +136,36 @@ export function installPreviewMock(): boolean {
     // Autenticação
     if (url.includes('/auth/login') || url.includes('/auth/refresh')) return json(demoSession);
 
+    // Tesouraria — estado em memória (criar/transferir funcionam no demo).
+    if (url.includes('/api/finance/treasury/accounts')) {
+      if ((init?.method ?? 'GET').toString().toUpperCase() === 'POST') {
+        try {
+          const b = JSON.parse(String(init?.body ?? '{}'));
+          const open = Number(b.openingBalance ?? 0) || 0;
+          const acc = {
+            id: `ta${Date.now()}`, organizationId: b.organizationId ?? 'org1',
+            name: b.name ?? 'Conta', kind: b.kind ?? 'bank', openingBalance: open, balance: open, active: true,
+          };
+          treasuryAccounts.push(acc);
+          return json(acc, 201);
+        } catch { return json({ message: 'Corpo inválido.' }, 400); }
+      }
+      return json(treasuryAccounts);
+    }
+    if (url.includes('/api/finance/treasury/balance')) return json(treasuryBalanceData());
+    if (url.includes('/api/finance/treasury/cashflow')) return json(treasuryCashflowData());
+    if (url.includes('/api/finance/treasury/transfers')) {
+      try {
+        const b = JSON.parse(String(init?.body ?? '{}'));
+        const amt = Number(b.amount ?? 0) || 0;
+        const from = treasuryAccounts.find((a) => a.id === b.fromAccountId);
+        const to = treasuryAccounts.find((a) => a.id === b.toAccountId);
+        if (from) from.balance -= amt;
+        if (to) to.balance += amt;
+        return json({ outflowId: 'o1', inflowId: 'i1', amount: amt });
+      } catch { return json({ message: 'Corpo inválido.' }, 400); }
+    }
+
     // Área interna (dashboard) — específicos primeiro, depois um default seguro.
     if (url.includes('/api/finance/settings')) return json(financeSettings);
     if (url.includes('/api/finance/team/bootstrap')) return json(bootstrap);
@@ -126,6 +174,19 @@ export function installPreviewMock(): boolean {
     if (url.includes('/api/reporting/by-unit')) return json(byUnit);
     if (url.includes('/api/crm/donors')) return json(donors);
     if (/\/receipts(\?|$|\/)/.test(url)) return json(receipts);
+    if (url.includes('/api/organizations')) {
+      if ((init?.method ?? 'GET').toString().toUpperCase() === 'POST') {
+        try {
+          const b = JSON.parse(String(init?.body ?? '{}'));
+          // Igual ao backend: sem parentId, aninha sob a raiz da comunidade.
+          const root = myOrgs.find((o) => o.parentId == null);
+          const org = { id: `org${Date.now()}`, name: String(b.name ?? 'Unidade'), parentId: b.parentId ?? root?.id ?? null, slug: 'demo' };
+          myOrgs.push(org);
+          return json(org, 201);
+        } catch { return json({ message: 'Corpo inválido.' }, 400); }
+      }
+      return json(myOrgs);
+    }
     if (url.includes('/organizations')) return json(myOrgs);
 
     // Demonstrações — "income-segregated" contém "income"; testar primeiro.
