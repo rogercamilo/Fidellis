@@ -8,7 +8,7 @@ import { OrganizationPicker } from '../../components/OrganizationPicker';
 import { Modal } from '../../components/Modal';
 import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
-import { IconBank, IconCash, IconCritical, IconWarning, Sparkline } from '../../components/icons';
+import { IconBank, IconCash, IconCheck, IconCritical, IconWarning, Sparkline } from '../../components/icons';
 import {
   createTreasuryAccount, listPayables, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
   type CashFlowProjection, type LoginResult, type TreasuryAccount,
@@ -81,7 +81,10 @@ export default function TesourariaPage() {
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
-  const [reviewing, setReviewing] = useState(false); // confirmação em 2 passos
+  const [reviewing, setReviewing] = useState(false); // abre o modal de confirmação
+  const [transferValidation, setTransferValidation] = useState<string | null>(null); // "faltou preencher" (inline)
+  const [transferError, setTransferError] = useState<string | null>(null); // erro de execução (no modal)
+  const [transferDone, setTransferDone] = useState<string | null>(null); // sucesso (no modal)
 
   const refresh = useCallback(async (t: string) => {
     // Promise.allSettled: cada dado que vier, renderiza; o que falhar não derruba os outros.
@@ -127,20 +130,22 @@ export default function TesourariaPage() {
     }
   }
 
-  // Passo 1: validar e abrir confirmação inline.
+  // Passo 1: validar e abrir o modal de confirmação. Erros de preenchimento ficam
+  // inline (ao lado do botão); o resto do fluxo acontece no modal.
   function reviewTransfer(e: React.FormEvent) {
     e.preventDefault();
-    setError(null); setSuccess(null);
-    if (!token) return setError(ERR.session);
-    if (!fromId || !toId || !Number(transferAmount)) return setError(ERR.transferFields);
-    if (fromId === toId) return setError(ERR.sameAccount);
+    setTransferValidation(null);
+    if (!token) return setTransferValidation(ERR.session);
+    if (!fromId || !toId || !Number(transferAmount)) return setTransferValidation(ERR.transferFields);
+    if (fromId === toId) return setTransferValidation(ERR.sameAccount);
+    setTransferError(null); setTransferDone(null);
     setReviewing(true);
   }
 
-  // Passo 2: executar de fato.
+  // Passo 2: executar de fato. Sucesso e erro ficam dentro do modal.
   async function confirmTransfer() {
-    if (!token) return setError(ERR.session);
-    setError(null); setSuccess(null);
+    if (!token) return setTransferError(ERR.session);
+    setTransferError(null);
     const amount = Number(transferAmount);
     const fromName = accounts.find((a) => a.id === fromId)?.name ?? '';
     const toName = accounts.find((a) => a.id === toId)?.name ?? '';
@@ -150,18 +155,23 @@ export default function TesourariaPage() {
     const toBalNow = accounts.find((a) => a.id === toId)?.balance;
     try {
       await treasuryTransfer(token, { fromAccountId: fromId, toAccountId: toId, amount });
-      setReviewing(false);
-      setTransferAmount('');
       await refresh(token);
-      setSuccess(
+      setTransferDone(
         fromBalNow !== undefined && toBalNow !== undefined
           ? `Pronto. ${brl(amount)} de ${fromName} para ${toName}. Agora ${fromName} tem ${brl(fromBalNow - amount)} e ${toName}, ${brl(toBalNow + amount)}.`
           : `Pronto. ${brl(amount)} transferido de ${fromName} para ${toName}.`,
       );
     } catch (err) {
-      setReviewing(false);
-      setError(err instanceof Error ? err.message : ERR.generic);
+      setTransferError(err instanceof Error ? err.message : ERR.generic);
     }
+  }
+
+  // Fecha o modal e limpa o estado do fluxo. Se concluiu, zera também os campos.
+  function closeTransfer() {
+    if (transferDone) { setTransferAmount(''); setFromId(''); setToId(''); }
+    setReviewing(false);
+    setTransferError(null);
+    setTransferDone(null);
   }
 
   const cfData = cashflow.map((c) => ({ label: `${c.horizonDays} dias`, ...c }));
@@ -473,61 +483,85 @@ export default function TesourariaPage() {
         <div className={`tes-row3${accounts.length < 2 ? ' is-single' : ''}`}>
           {accounts.length >= 2 && (
           <Panel title="Transferir entre contas">
-            {!reviewing ? (
-              <form onSubmit={reviewTransfer}>
-                <div className="field">
-                  <label htmlFor="tr-from">Tirar de</label>
-                  <select id="tr-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
-                    <option value="">Escolha a conta</option>
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id} disabled={a.id === toId}>{a.name}</option>
-                    ))}
-                  </select>
-                  <p className="field-help">A conta de onde o dinheiro sai.</p>
-                </div>
-                <div className="field">
-                  <label htmlFor="tr-to">Colocar em</label>
-                  <select id="tr-to" value={toId} onChange={(e) => setToId(e.target.value)}>
-                    <option value="">Escolha a conta</option>
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id} disabled={a.id === fromId}>{a.name}</option>
-                    ))}
-                  </select>
-                  <p className="field-help">A conta que vai receber.</p>
-                </div>
-                <div className="field">
-                  <label htmlFor="tr-amt">Valor (R$)</label>
-                  <input
-                    id="tr-amt" type="number" step="0.01" min="0.01"
-                    value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)}
-                  />
-                </div>
-                <button className="btn btn-primary" type="submit">Conferir antes de transferir</button>
-              </form>
-            ) : (
-              <div className="tes-confirm" role="group" aria-label="Confirmar transferência">
-                <p>
-                  <strong>Confirmar transferência?</strong> Você vai transferir <strong>{brl(Number(transferAmount))}</strong>{' '}
-                  de <strong>{fromName}</strong> para <strong>{toName}</strong>. O dinheiro sai de uma conta e
-                  entra na outra — o total da comunidade não muda.
-                </p>
-                {insufficient && (
-                  <div className="tes-alert is-warn" role="status">
-                    <span className="tes-alert-ico" aria-hidden="true"><IconWarning size={20} /></span>
-                    <div className="tes-alert-body">
-                      <span className="tes-alert-title">A conta {fromName} tem {brl(fromBal)} e você quer tirar {brl(Number(transferAmount))}.</span>
-                      <span className="tes-alert-do">Dá para seguir, mas essa conta fica negativa. Confira se o valor está certo.</span>
-                    </div>
-                  </div>
-                )}
-                <div className="tes-confirm-actions">
-                  <button className="btn btn-primary" type="button" onClick={confirmTransfer}>
-                    {insufficient ? 'Transferir mesmo assim' : 'Confirmar transferência'}
-                  </button>
-                  <button className="btn btn-ghost" type="button" onClick={() => setReviewing(false)}>Cancelar</button>
-                </div>
+            <form onSubmit={reviewTransfer}>
+              <div className="field">
+                <label htmlFor="tr-from">Tirar de</label>
+                <select id="tr-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
+                  <option value="">Escolha a conta</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id} disabled={a.id === toId}>{a.name}</option>
+                  ))}
+                </select>
+                <p className="field-help">A conta de onde o dinheiro sai.</p>
               </div>
-            )}
+              <div className="field">
+                <label htmlFor="tr-to">Colocar em</label>
+                <select id="tr-to" value={toId} onChange={(e) => setToId(e.target.value)}>
+                  <option value="">Escolha a conta</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id} disabled={a.id === fromId}>{a.name}</option>
+                  ))}
+                </select>
+                <p className="field-help">A conta que vai receber.</p>
+              </div>
+              <div className="field">
+                <label htmlFor="tr-amt">Valor (R$)</label>
+                <input
+                  id="tr-amt" type="number" step="0.01" min="0.01"
+                  value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)}
+                />
+              </div>
+              {transferValidation && <p className="error-text" role="alert">{transferValidation}</p>}
+              <button className="btn btn-primary" type="submit">Conferir antes de transferir</button>
+            </form>
+
+            {/* Passos da transferência (conferir → resultado) num modal amplo, em destaque. */}
+            <Modal
+              open={reviewing}
+              onClose={closeTransfer}
+              title={transferDone ? 'Transferência concluída' : 'Conferir transferência'}
+              size="lg"
+            >
+              {transferDone ? (
+                <div className="tes-tr-done" role="status" aria-live="polite">
+                  <span className="tes-tr-done-ico" aria-hidden="true"><IconCheck size={40} /></span>
+                  <p>{transferDone}</p>
+                  <button className="btn btn-primary" type="button" onClick={closeTransfer}>Fechar</button>
+                </div>
+              ) : (
+                <div className="tes-confirm" role="group" aria-label="Confirmar transferência">
+                  <p className="tes-confirm-lead">
+                    Você vai transferir <strong>{brl(Number(transferAmount))}</strong>{' '}
+                    de <strong>{fromName}</strong> para <strong>{toName}</strong>. O dinheiro sai de uma conta e
+                    entra na outra — o total da comunidade não muda.
+                  </p>
+                  {insufficient && (
+                    <div className="tes-alert is-warn" role="status">
+                      <span className="tes-alert-ico" aria-hidden="true"><IconWarning size={20} /></span>
+                      <div className="tes-alert-body">
+                        <span className="tes-alert-title">A conta {fromName} tem {brl(fromBal)} e você quer tirar {brl(Number(transferAmount))}.</span>
+                        <span className="tes-alert-do">Dá para seguir, mas essa conta fica negativa. Confira se o valor está certo.</span>
+                      </div>
+                    </div>
+                  )}
+                  {transferError && (
+                    <div className="tes-alert is-critical" role="alert">
+                      <span className="tes-alert-ico" aria-hidden="true"><IconCritical size={20} /></span>
+                      <div className="tes-alert-body">
+                        <span className="tes-alert-title">Não foi possível concluir a transferência.</span>
+                        <span className="tes-alert-do">{transferError}</span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="tes-confirm-actions">
+                    <button className="btn btn-primary" type="button" onClick={confirmTransfer}>
+                      {insufficient ? 'Transferir mesmo assim' : 'Confirmar transferência'}
+                    </button>
+                    <button className="btn btn-ghost" type="button" onClick={closeTransfer}>Cancelar</button>
+                  </div>
+                </div>
+              )}
+            </Modal>
 
             {/* Referência: saldo de cada conta, para decidir de onde tirar sem subir a página. */}
             <div className="tes-tr-ref">

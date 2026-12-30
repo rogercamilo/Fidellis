@@ -66,6 +66,16 @@ export function IconCritical(props: IconProps) {
   );
 }
 
+/** Sucesso — círculo com check, para confirmação de ação concluída. */
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+      <path d="m8.5 12 2.5 2.5 4.5-5" />
+    </svg>
+  );
+}
+
 /** Fechar (X) — usado em modais e dispensáveis. */
 export function IconClose(props: IconProps) {
   return (

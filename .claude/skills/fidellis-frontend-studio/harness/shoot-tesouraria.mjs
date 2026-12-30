@@ -41,6 +41,7 @@ const payables = [
 async function mock(page, state) {
   await page.route('**/api/**', (route) => {
     const url = route.request().url();
+    if (url.includes('/treasury/transfers')) return route.fulfill({ json: { outflowId: 'o1', inflowId: 'i1', amount: 500 } });
     if (url.includes('/treasury/accounts')) return route.fulfill({ json: accounts });
     if (url.includes('/treasury/balance')) return route.fulfill({ json: { organizationIds: ['org1'], balance: state.balance } });
     if (url.includes('/treasury/cashflow')) return route.fulfill({ json: state.cashflow });
@@ -53,7 +54,7 @@ async function mock(page, state) {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 
-async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false } = {}) {
+async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   // injeta sessão + tema ANTES de qualquer script da página rodar
@@ -70,9 +71,21 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
     await page.waitForSelector('.modal-panel');
     await page.waitForTimeout(300);
   }
+  if (transfer) {
+    await page.selectOption('#tr-from', { index: 1 });
+    await page.selectOption('#tr-to', { index: 2 });
+    await page.fill('#tr-amt', '500');
+    await page.click('button:has-text("Conferir antes de transferir")');
+    await page.waitForSelector('.modal-panel');
+    if (transfer === 'done') {
+      await page.click('button:has-text("Confirmar transferência")');
+      await page.waitForSelector('.tes-tr-done');
+    }
+    await page.waitForTimeout(300);
+  }
   const file = `${OUT}/${name}.png`;
   // modal usa position:fixed → fullPage distorce; captura só a viewport nesses casos.
-  await page.screenshot({ path: file, fullPage: !openModal });
+  await page.screenshot({ path: file, fullPage: !openModal && !transfer });
   console.log('✓', file);
   await ctx.close();
 }
@@ -86,6 +99,9 @@ await shoot('tes-modal-dark-desktop', DESKTOP, 'warn', { theme: 'dark', openModa
 await shoot('tes-modal-light-desktop', DESKTOP, 'warn', { theme: 'light', openModal: true });
 // Linha 1 com alturas igualadas, tema escuro
 await shoot('tes-row1-dark-desktop', DESKTOP, 'warn', { theme: 'dark' });
+// Fluxo de transferência no modal: conferência e sucesso (tema escuro)
+await shoot('tes-transfer-review-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'review' });
+await shoot('tes-transfer-done-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'done' });
 
 await browser.close();
 console.log('Pronto. Screenshots em', OUT);
