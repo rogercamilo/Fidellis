@@ -756,11 +756,14 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .tes-alert.is-critical .tes-alert-badge { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #fff; background: var(--color-danger-badge); border-radius: 999px; padding: .05rem .5rem; margin-right: .4rem; animation: tes-badge-pulse 1.4s ease-in-out infinite; }
 .tes-alert.is-critical .tes-alert-ico { color: var(--color-danger); }
 @keyframes tes-pulse { 0%,100% { border-color: var(--color-danger); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 35%, transparent); } 50% { border-color: color-mix(in srgb, var(--color-danger) 70%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-danger) 0%, transparent); } }
-@keyframes tes-badge-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
-.tes-hero-value.is-critical { color: var(--color-danger); animation: tes-ink-pulse 1.4s ease-in-out infinite; }
-@keyframes tes-ink-pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+/* Piso 0.85 (não 0.55): o texto branco do selo mantém o contraste AA durante o pulso. */
+@keyframes tes-badge-pulse { 0%,100% { opacity: 1; } 50% { opacity: .85; } }
+.tes-hero-value.is-critical { color: var(--color-danger); animation: tes-crit-pulse 1.4s ease-in-out infinite; }
+/* Pulso por GLOW (não opacidade): mantém opacidade 1, então o contraste do número
+   e de qualquer selo aninhado nunca cai durante a animação. */
+@keyframes tes-crit-pulse { 0%,100% { text-shadow: none; } 50% { text-shadow: 0 0 12px color-mix(in srgb, var(--color-danger) 60%, transparent); } }
 /* KPI de projeção em posição crítica: mesmo pulso do herói + selo de alerta (nunca só cor). */
-.tes-proj-kpi .k-value.is-critical { color: var(--color-danger); animation: tes-ink-pulse 1.4s ease-in-out infinite; }
+.tes-proj-kpi .k-value.is-critical { color: var(--color-danger); animation: tes-crit-pulse 1.4s ease-in-out infinite; }
 .tes-proj-kpi .k-flag { display: inline-flex; align-items: center; gap: .3rem; margin-left: .5rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #fff; background: var(--color-danger-badge); border-radius: 999px; padding: .1rem .5rem; vertical-align: middle; animation: tes-badge-pulse 1.4s ease-in-out infinite; }
 .tes-proj-kpi .k-flag .tes-alert-ico { display: inline-flex; color: #fff; }
 @media (prefers-reduced-motion: reduce) {
@@ -917,6 +920,10 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
    ============================================================ */
 :root[data-theme="dark"] .home-v2 { --h-ink: var(--color-text); --h-muted: var(--color-text-muted); --h-line: var(--color-border); }
 :root[data-theme="dark"] .home-v2 .muted { color: var(--color-text-muted); }
+/* Danger calibrado p/ fundo claro fica abaixo de 3:1 nos números grandes do dark;
+   usa um vermelho mais claro só para esses valores críticos (mantém o AA de texto grande). */
+:root[data-theme="dark"] .tes-hero-value.is-critical,
+:root[data-theme="dark"] .tes-proj-kpi .k-value.is-critical { color: #ff6b6b; }
 /* Legibilidade no tema escuro: rótulos e textos de ajuda tinham cor clara-demais/fixa
    (#3f536b) que sumia no fundo. Rótulos ganham contraste alto; ajuda, muted legível. */
 :root[data-theme="dark"] .portal label { color: var(--color-text); }
