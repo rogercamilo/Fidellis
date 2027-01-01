@@ -222,6 +222,27 @@ porque **nenhum deles olha diagramação**. O PO teve de pegar à mão, duas vez
 - **Regra de ouro de layout:** bloco estreito nunca sozinho num canto → companheiro à direita (grade
   de largura cheia, ex. `7fr/5fr`) ou largura plena; blocos irmãos de mesma altura (reforça F).
 
+## R. Demo mode valida o FRONTEND; regras de negócio se validam no BACKEND
+
+**Lição (PO, Caixa, jan/2027):** o PO concluiu — com razão — que **o demo mode não valida o funcionamento
+total da tela**. O demo é um shim do `fetch` com mocks escritos à mão; para o fluxo "funcionar" nele, a
+lógica de negócio é **reescrita no mock** (estado em memória). Logo ele pode **divergir** da regra real e
+dar **falsa confiança**. As regras vivem no `services/core` (.NET), não no mock.
+
+**Padrão — separe as camadas de verificação:**
+- **Demo mode + harness do estúdio** (screenshots, axe, `check-composition`, Ivina) → valida **frontend**:
+  layout, composição, AAA, copy, jornada visual, fiação de telas. **Só isso.**
+- **Regras de negócio / requisitos funcionais** → valide onde moram: **testes de integração do core**
+  (`dotnet test services/core/tests/Fidellis.IntegrationTests` — InMemory EF, não precisa de Postgres;
+  202 testes, incl. 7 do Caixa: dupla conferência, partida dobrada, discriminação com soma conferida,
+  depósito caixa→banco, só-em-caixa/sem-reabrir) **e/ou a stack real** (Postgres 5433/API 5080/BFF 4000/
+  web) para o clique ponta-a-ponta.
+- **Antes de declarar uma tela "funcional" pronta:** confirme que o back tem (e passa) os testes da
+  regra; se não tiver, é pendência de backend — registre, não finja no mock.
+
+**Regra:** o demo "funcionando" **nunca** é evidência de regra de negócio. Quando o demo precisar simular
+uma regra, deixe um comentário dizendo que é só para renderização (ver `dev-preview.ts`).
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).

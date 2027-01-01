@@ -77,6 +77,39 @@ Depois, **leia os PNGs** em `harness/shots/` com a ferramenta Read (ela renderiz
 Designer visual e a Ivina avaliarem de fato o resultado. Para outra tela, estenda `fixtures.mjs` com
 os estados dela e adicione cenários em `shoot.mjs` (injete `?token=test` para pular o login mágico).
 
+## Validar REGRAS DE NEGÓCIO (não é o demo) — dois gates
+
+O demo mode (harness acima) valida **só o frontend**. Regra de negócio se prova onde mora. Ver padrão R.
+
+**Gate 1 — rápido (lógica), sem infra:** testes de integração do core (InMemory EF).
+```bash
+dotnet test services/core/tests/Fidellis.IntegrationTests              # tudo (202 testes ~40s)
+dotnet test services/core/tests/Fidellis.IntegrationTests --filter "FullyQualifiedName~CashSessionTests"
+```
+
+**Gate 2 — leito de validação real (Docker, espelha produção):** infra + migrações + schema
+multi-tenant + auth + wiring API+BFF + persistência + regras **ao vivo**. Receita comprovada (jan/2027):
+```bash
+# infra (Postgres 5433 / Redis 6379 / MinIO) — normalmente já no ar
+docker compose -f infra/docker/docker-compose.yml up -d postgres redis minio
+
+# API core (.NET) — roda migrações no startup; health em /health/live
+DATABASE_URL="Host=localhost;Port=5433;Database=fidellis;Username=fidellis;Password=fidellis_dev" \
+  REDIS_URL="localhost:6379" ASPNETCORE_URLS="http://localhost:5080" \
+  dotnet run --project services/core/src/Fidellis.Api --no-build     # :5080 (rodar em background)
+
+# BFF (Nest)
+cd apps/bff && npm run build && CORE_URL="http://localhost:5080" BFF_PORT=4000 node dist/main.js  # :4000
+
+# exercitar o fluxo com token real (login → ações → conferir persistência/erros)
+TOKEN=$(curl -s -X POST http://localhost:4000/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"rogercmdb@gmail.com","password":"Fidellis@2026"}' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).accessToken))")
+# depois: fetch ao :4000 com Authorization: Bearer $TOKEN contra os endpoints da tela;
+# confira status HTTP + corpo das regras (ex.: Caixa → "dupla conferência exige um segundo responsável").
+```
+Notas: `ROUTES`/paths com `/` inicial no Git Bash sofrem path-munging → prefixe `MSYS_NO_PATHCONV=1`.
+Para reaproveitar a stack pela UI: no web, faça login real em `/login?preview=0` (desliga o demo mock).
+
 ## Notas de ambiente (importantes nesta máquina)
 
 - O repo vive no **OneDrive**. `next dev` pode quebrar com `EINVAL readlink` no `.next` → `rm -rf

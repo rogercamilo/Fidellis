@@ -77,7 +77,10 @@ volta. Rode em paralelo quando as tarefas forem independentes.
 - ✍️ **UX Writer** — tom de voz, terminologia e vocabulário; transforma jargão em linguagem clara e
   pedagógica sem infantilizar. Dona da "linguagem de comunicação".
 - 🧪 **QA funcional** — exercita a tela (fluxos felizes, estados vazios, erros, limites), captura
-  screenshots antes/depois (Playwright, ver `references/tooling.md`).
+  screenshots antes/depois (Playwright, ver `references/tooling.md`). **Validação funcional e de regras
+  de negócio NÃO se faz no demo mode** (shim de `fetch`, dá falsa confiança): confere a fiação UI↔API
+  e roda os **testes de integração do core** (`dotnet test services/core/tests/Fidellis.IntegrationTests`,
+  InMemory, sem infra) — e, quando pedido, a **stack real**. O demo só serve à verificação visual.
 - 🙋 **Ivina, a cliente-persona** — o integrante central. Ver `references/persona-ivina.md`. Dá
   parecer sobre aparência, comunicação (tom/termos/vocabulário), **participa dos testes funcionais**
   (tenta completar a tarefa como ela faria) e julga a **jornada/experiência**. O veredito dela é
@@ -113,9 +116,9 @@ Para uma tela (ou um lote), conduza:
    `references/preflight-checklist.md` inteiro contra a **imagem renderizada** (desktop+mobile, 2 temas)
    + o **`check-composition.mjs`** e marca cada item com ✅ + evidência ou ❌ + conserto. A **Ivina** faz
    o teste final (tenta completar a tarefa sozinha). **Definição de PRONTO (inegociável):** axe AA 100%
-   limpo nos 2 temas + `check-composition` verde + **todos os itens do checklist ✅** + regressão sem
-   perda de F + Ivina conclui sozinha. **Qualquer ❌ reabre o passo 5** — "pronto" não é decisão
-   subjetiva do líder.
+   limpo nos 2 temas + `check-composition` verde + **regras de negócio verdes no backend** (`dotnet test`
+   do core — demo NÃO conta) + **todos os itens do checklist ✅** + regressão sem perda de F + Ivina
+   conclui sozinha. **Qualquer ❌ reabre o passo 5** — "pronto" não é decisão subjetiva do líder.
 7. **Aprender + entregar.** Faça o **write-back** (ver "Aprendizado real") e só então entregue o dossiê.
 
 Não precisa de todos os papéis em toda tarefa — um pedido de "só auditar a acessibilidade da tela X"

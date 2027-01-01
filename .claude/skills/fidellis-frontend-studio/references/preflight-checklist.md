@@ -81,6 +81,24 @@ Legenda da fonte: cada item cita a lição de origem (`patterns-and-lessons.md`)
 - [ ] **J2 — Matriz F×A re-medida** na tela renderizada: nenhuma capacidade de F alto perdida (regressão
   do QA) e A residual baixo (Ivina conclui sozinha).
 
+## B. Funcional & regras de negócio (origem: PO, Caixa, jan/2027 — o demo dá falsa confiança)
+
+> O demo mode valida **só o frontend**. Regra de negócio se prova onde mora. Nunca declare uma tela
+> "funcional pronta" com base no demo "funcionando".
+
+- [ ] **B1 — Fiação UI↔API conferida:** cada ação chama o endpoint certo com o payload certo (ler o
+  código da tela × `lib/api.ts`). *Evidência:* mapeamento ação→endpoint no dossiê.
+- [ ] **B2 — Regras de negócio VERDES no backend (gate rápido):** `dotnet test services/core/tests/Fidellis.IntegrationTests`
+  cobre as regras da tela e passa (InMemory EF, sem infra). *Evidência:* saída do `dotnet test`. Se a
+  regra não tiver teste/implementação no core, é **pendência de backend** — registrar, não simular no mock.
+- [ ] **B3 — Validado na STACK REAL do Docker (leito de validação, espelha produção):** subir
+  Postgres 5433 + API 5080 + BFF 4000 e exercitar o fluxo da tela contra ela (via UI ou chamadas ao
+  BFF com token real). Prova o que o InMemory e o demo NÃO provam: infra, migrações, schema
+  multi-tenant, auth, wiring API+BFF, persistência e as regras **ao vivo**. *Evidência:* HTTP/corpo das
+  ações + estado no Postgres. Ver recipe em `references/tooling.md`.
+- [ ] **B4 — Renderização defensiva:** arrays internos da API normalizados (`?? []`) antes de `.map`/
+  `.length`/`.filter` (a API pode devolver `undefined`).
+
 ## X. Higiene
 
 - [ ] **X1 — Nenhum emoji** na UI (só ícones SVG `aria-hidden` + texto).
