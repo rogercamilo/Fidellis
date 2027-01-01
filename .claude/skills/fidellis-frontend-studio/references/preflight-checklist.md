@@ -98,6 +98,9 @@ Legenda da fonte: cada item cita a lição de origem (`patterns-and-lessons.md`)
   ações + estado no Postgres. Ver recipe em `references/tooling.md`.
 - [ ] **B4 — Renderização defensiva:** arrays internos da API normalizados (`?? []`) antes de `.map`/
   `.length`/`.filter` (a API pode devolver `undefined`).
+- [ ] **B5 — Interação em modal/form testada (não só screenshot):** em modal com input, digitar
+  **tecla a tecla** (Playwright) mantém o foco no campo, acumula o valor e recalcula o derivado; tokens
+  `--h-*` resolvem no portal. Ver padrão S (dois bugs sistêmicos de `Modal` escaparam do screenshot/axe).
 
 ## X. Higiene
 

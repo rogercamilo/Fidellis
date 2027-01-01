@@ -243,6 +243,23 @@ dar **falsa confiança**. As regras vivem no `services/core` (.NET), não no moc
 **Regra:** o demo "funcionando" **nunca** é evidência de regra de negócio. Quando o demo precisar simular
 uma regra, deixe um comentário dizendo que é só para renderização (ver `dev-preview.ts`).
 
+## S. Verificar INTERAÇÃO em modais/forms, não só a imagem (dois bugs sistêmicos que escaparam)
+
+**Lição (PO, Caixa, jan/2027):** o screenshot e o axe mostram o modal *parado* e passaram, mas dois bugs
+sistêmicos do componente `Modal` só aparecem **interagindo**: (1) tokens `--h-*` definidos só em `.home-v2`
+sumiam no modal (portal no `body`) → bordas/fundos descartados; (2) o `useEffect` de foco dependia de
+`onClose` (recriado a cada render) → **cada tecla digitada roubava o foco** do input. Ambos pegos pelo PO,
+não pelos gates.
+
+**Padrão:**
+- **Teste interativo obrigatório em modal com input:** via Playwright, **digite tecla a tecla** e afirme
+  que (a) o foco permanece no campo (`document.activeElement`), (b) o valor acumula, (c) o derivado
+  (total/preview) recalcula. Não confie no screenshot para campos de formulário.
+- **Regra de componente:** efeitos de foco/scroll-lock do modal dependem **só de `[open]`**; callbacks
+  (`onClose`) entram por **ref**, nunca nas deps (senão re-rodam e roubam foco).
+- **Tokens em portal:** qualquer `--h-*` usado em conteúdo de modal precisa existir no `:root` (o portal
+  renderiza fora do `.home-v2`). Já corrigido no `:root`; ao criar token novo de tema, defina-o no `:root`.
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).
