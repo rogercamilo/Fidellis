@@ -176,10 +176,10 @@ export default function DemonstracoesPage() {
             <table className="table">
               <thead><tr><th scope="col">Conta</th><th scope="col" className="num">Saldo</th></tr></thead>
               <tbody>
-                {income.revenueLines.map((l) => (
+                {(income.revenueLines ?? []).map((l) => (
                   <tr key={l.code}><td>{l.name}</td><td className="num val-pos">{brl(l.balance)}</td></tr>
                 ))}
-                {income.expenseLines.map((l) => (
+                {(income.expenseLines ?? []).map((l) => (
                   <tr key={l.code}><td>{l.name}</td><td className="num val-neg">−{brl(l.balance)}</td></tr>
                 ))}
                 <tr><td><strong>{income.surplus >= 0 ? 'Superávit' : 'Déficit'} do período</strong></td><td className="num"><strong>{brl(income.surplus)}</strong></td></tr>
@@ -195,9 +195,9 @@ export default function DemonstracoesPage() {
               <thead><tr><th scope="col">Conta</th><th scope="col" className="num">Valor</th></tr></thead>
               <tbody>
                 <tr><td><strong>Ativo</strong><TermHint term="ativo" /></td><td className="num"><strong>{brl(balance.assets)}</strong></td></tr>
-                {balance.assetLines.map((l) => <tr key={l.code}><td style={{ paddingLeft: '1.5rem' }} className="muted">{l.name}</td><td className="num">{brl(l.balance)}</td></tr>)}
+                {(balance.assetLines ?? []).map((l) => <tr key={l.code}><td style={{ paddingLeft: '1.5rem' }} className="muted">{l.name}</td><td className="num">{brl(l.balance)}</td></tr>)}
                 <tr><td><strong>Passivo</strong><TermHint term="passivo" /></td><td className="num"><strong>{brl(balance.liabilities)}</strong></td></tr>
-                {balance.liabilityLines.map((l) => <tr key={l.code}><td style={{ paddingLeft: '1.5rem' }} className="muted">{l.name}</td><td className="num">{brl(l.balance)}</td></tr>)}
+                {(balance.liabilityLines ?? []).map((l) => <tr key={l.code}><td style={{ paddingLeft: '1.5rem' }} className="muted">{l.name}</td><td className="num">{brl(l.balance)}</td></tr>)}
                 <tr><td><strong>Patrimônio Líquido</strong></td><td className="num"><strong>{brl(balance.equityAccounts + balance.surplus)}</strong></td></tr>
                 <tr><td style={{ paddingLeft: '1.5rem' }} className="muted">Superávit/déficit do período</td><td className="num">{brl(balance.surplus)}</td></tr>
               </tbody>
