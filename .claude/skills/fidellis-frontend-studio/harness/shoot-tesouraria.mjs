@@ -62,15 +62,22 @@ async function mock(page, state) {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 
-async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null, createAccount = false, addOwner = false } = {}) {
+async function shoot(name, viewport, stateKey, { theme = 'light', openModal = false, transfer = null, createAccount = false, addOwner = false, preview = false, seedModel = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   // injeta sessão + tema ANTES de qualquer script da página rodar
-  await page.addInitScript((th) => {
+  await page.addInitScript(({ th, seed }) => {
     sessionStorage.setItem('fidellis.session', JSON.stringify({ accessToken: 'test-token', refreshToken: 'test', user: { email: 'ivina@paroquia.org.br', displayName: 'Ivina Souza' }, tenants: [], activeTenant: 'demo' }));
     localStorage.setItem('fidellis.theme', th);
     document.documentElement.dataset.theme = th;
-  }, theme);
+    if (seed) {
+      localStorage.setItem('fidellis.tes.transferModels', JSON.stringify([
+        { id: 'm1', label: 'Repasse mensal da secretaria', fromId: 'a1', toId: 'a2', amount: 2000 },
+      ]));
+    } else {
+      localStorage.removeItem('fidellis.tes.transferModels');
+    }
+  }, { th: theme, seed: seedModel });
   await mock(page, STATES[stateKey]);
   await page.goto(`${BASE}/dashboard/tesouraria`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800); // deixa o recharts animar e assentar
@@ -79,14 +86,22 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
     await page.waitForSelector('.modal-panel');
     await page.waitForTimeout(300);
   }
+  if (preview) {
+    // Preenche o form para exibir o preview "antes → depois" inline (sem abrir modal).
+    await page.selectOption('#tr-from', { index: 1 });
+    await page.selectOption('#tr-to', { index: 2 });
+    await page.fill('#tr-amt', '500');
+    await page.waitForSelector('.tes-preview');
+    await page.waitForTimeout(200);
+  }
   if (transfer) {
     await page.selectOption('#tr-from', { index: 1 });
     await page.selectOption('#tr-to', { index: 2 });
     await page.fill('#tr-amt', '500');
-    await page.click('button:has-text("Conferir antes de transferir")');
+    await page.click('button:has-text("Conferir antes de registrar")');
     await page.waitForSelector('.modal-panel');
     if (transfer === 'done') {
-      await page.click('button:has-text("Confirmar transferência")');
+      await page.click('button:has-text("Confirmar registro")');
       await page.waitForSelector('.tes-done');
     }
     await page.waitForTimeout(300);
@@ -108,6 +123,11 @@ async function shoot(name, viewport, stateKey, { theme = 'light', openModal = fa
   const file = `${OUT}/${name}.png`;
   // modal usa position:fixed → fullPage distorce; captura só a viewport nesses casos.
   await page.screenshot({ path: file, fullPage: !openModal && !transfer && !createAccount });
+  // recorte do painel de transferência (nota + atalhos + preview) quando pedido.
+  if (preview || seedModel) {
+    const panel = page.locator('.panel', { hasText: 'Registrar transferência entre contas' }).first();
+    await panel.screenshot({ path: `${OUT}/${name}-panel.png` }).catch(() => {});
+  }
 
   console.log('✓', file);
   await ctx.close();
@@ -125,6 +145,10 @@ await shoot('tes-row1-dark-desktop', DESKTOP, 'warn', { theme: 'dark' });
 // Fluxo de transferência no modal: conferência e sucesso (tema escuro)
 await shoot('tes-transfer-review-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'review' });
 await shoot('tes-transfer-done-dark', DESKTOP, 'ok', { theme: 'dark', transfer: 'done' });
+// Degrau 1: preview "antes → depois" inline (claro) e atalhos de repasse salvos (claro + escuro)
+await shoot('tes-transfer-preview-light', DESKTOP, 'ok', { theme: 'light', preview: true });
+await shoot('tes-transfer-models-light', DESKTOP, 'ok', { theme: 'light', seedModel: true });
+await shoot('tes-transfer-models-dark', DESKTOP, 'ok', { theme: 'dark', seedModel: true });
 // Sucesso do criar conta no modal (tema escuro)
 await shoot('tes-account-done-dark', DESKTOP, 'ok', { theme: 'dark', createAccount: true });
 // Cadastro de titular (casa de missão/empreendimento) com confirmação (tema escuro)

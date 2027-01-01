@@ -127,6 +127,44 @@ que o PO pegou em várias rodadas. Análise de código não revela o defeito ren
 - Só então declare pronto e escreva o dossiê. Atenção: **animações causam variação por timing** no
   axe — rode algumas vezes.
 
+## K. Ação escritural ≠ execução: verbo de registro ponta a ponta + nota pedagógica
+
+**Lição (Tesouraria, jan/2027):** a transferência entre contas é um **registro** de um movimento já feito no
+banco — o Fidellis não executa nada. O verbo "Transferir" fez a Ivina sentir "frio na barriga" ("será que
+vai mexer no meu banco de verdade?"), a ponto de ela não concluir sozinha. O medo mora no **momento de
+apertar o botão**.
+
+**Padrão:** quando a ação é escrituração (não execução real no mundo), use **verbo de registro** e mantenha-o
+**consistente em toda a cadeia** — título do painel, botão de submit, título do modal, frase de confirmação e
+mensagem de sucesso ("Registrar" / "Conferir antes de registrar" / "Confirmar registro" / "Transferência
+registrada"). Adicione uma **nota pedagógica** (ícone `IconInfo` + `role="note"`) logo abaixo do título
+("Isto registra um movimento que você já fez no banco. O Fidellis não movimenta a sua conta bancária.") **e
+repita a garantia dentro do modal de confirmação** — é lá, na hora de confirmar, que o usuário mais treme.
+Evite palavras que "trocam de trilho" no meio (ex.: "a passagem de" → prefira reusar "registrar/registro").
+
+## L. Atalhos recorrentes (modelos salvos): preenche, não dispara
+
+**Lição:** repetir o mesmo lançamento todo mês (escolher 2 contas + digitar valor) cansa e dá medo de errar.
+A Ivina quer "repetir num toque" — **mas só confia no atalho porque ele não age sozinho**.
+
+**Padrão:** ofereça **modelos salvos** (chips acima do form) que, ao clicar, **pré-preenchem** os campos e
+levam o foco ao valor para conferir — **nunca** disparam a ação; o usuário ainda passa pela confirmação. O
+chip mostra tudo por escrito (rótulo + valor + origem → destino) e tem remover (`IconClose`). Salvar o
+modelo é **oferecido no modal de sucesso** (opcional), com rótulo livre. Persistência: **localStorage** (é
+preferência local de quem usa — não exige backend; Degrau 1 de fluidez). Filtre modelos cujas contas ainda
+existem antes de exibir.
+
+## M. Preview "antes → depois" ao vivo protege contra erro de magnitude
+
+**Lição:** o medo do usuário não é errar a conta, é o **tamanho do número** ("um zero a mais"). Aviso só
+**depois** de confirmar chega tarde.
+
+**Padrão:** ao preencher origem/destino/valor, exiba inline um quadro **"como as contas ficam depois"** —
+`saldo atual → saldo resultante` nas duas contas, recalculado em tempo real, com `aria-live="polite"` (leitor
+de tela recebe). Se um saldo resultante fica negativo, **reforce com cor E texto** (âmbar no número + o
+aviso/â­mbar no modal explicando o que fazer) — nunca só cor. É a conferência "de papel" que o usuário já
+fazia, agora feita pela tela.
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).

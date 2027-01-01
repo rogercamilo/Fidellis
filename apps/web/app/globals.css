@@ -681,6 +681,44 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .tes-tr-ref-id { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--h-ink); font-size: 0.9rem; min-width: 0; }
 .tes-tr-ref-ico { display: inline-flex; color: var(--h-muted); flex: 0 0 auto; }
 .tes-tr-ref-list strong { font-variant-numeric: tabular-nums; flex: 0 0 auto; color: var(--h-ink); }
+/* Nota de natureza escritural (o Fidellis anota, não executa no banco). */
+.tes-note { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 0 1rem; padding: 0.6rem 0.75rem; border-radius: 10px; background: color-mix(in srgb, var(--color-primary) 7%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent); font-size: 0.88rem; line-height: 1.45; color: var(--h-ink); }
+.tes-note-ico { flex: 0 0 auto; display: inline-flex; color: var(--color-primary); margin-top: 1px; }
+
+/* Atalhos de repasse recorrente (modelos salvos). */
+.tes-models { margin-bottom: 1rem; }
+.tes-models-title { display: block; color: var(--h-muted); font-size: 0.82rem; font-weight: 600; margin-bottom: 0.45rem; }
+.tes-models-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tes-models-list li { display: inline-flex; align-items: stretch; }
+.tes-model-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; cursor: pointer; text-align: left; padding: 0.45rem 0.7rem; min-height: 44px; border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent); border-right: none; border-radius: 10px 0 0 10px; background: color-mix(in srgb, var(--color-primary) 6%, transparent); font: inherit; color: var(--h-ink); transition: background 0.12s ease; }
+.tes-model-chip:hover { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+.tes-model-label { font-weight: 600; font-size: 0.9rem; }
+.tes-model-sub { font-size: 0.78rem; color: var(--h-muted); font-variant-numeric: tabular-nums; }
+.tes-model-del { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: 34px; min-height: 44px; border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--color-primary) 6%, transparent); color: var(--h-muted); }
+.tes-model-del:hover { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
+.tes-model-chip:focus-visible, .tes-model-del:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .tes-model-chip { transition: none; } }
+
+/* Preview "antes → depois" dos saldos, ao vivo enquanto digita o valor. */
+.tes-preview { margin: 0 0 1rem; padding: 0.7rem 0.85rem; border-radius: 10px; border: 1px solid var(--h-line); background: var(--color-surface); }
+.tes-preview-title { display: block; color: var(--h-muted); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; }
+.tes-preview-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.3rem 0; }
+.tes-preview-name { color: var(--h-ink); font-size: 0.9rem; min-width: 0; }
+.tes-preview-nums { display: inline-flex; align-items: center; gap: 0.45rem; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.tes-preview-before { color: var(--h-muted); }
+.tes-preview-arrow { display: inline-flex; color: var(--h-muted); }
+.tes-preview-after { color: var(--h-ink); font-weight: 700; }
+.tes-preview-row.is-neg .tes-preview-after { color: var(--color-warning-strong, var(--color-warning)); }
+
+/* Salvar o registro recém-feito como modelo (a partir do modal de sucesso). */
+.tes-model-save { width: 100%; max-width: 46ch; text-align: left; border-top: 1px solid var(--h-line); padding-top: 0.85rem; margin-top: 0.25rem; }
+.tes-model-save label { display: block; font-size: 0.85rem; color: var(--h-muted); margin-bottom: 0.4rem; }
+.tes-model-save-row { display: flex; gap: 0.5rem; }
+.tes-model-save-row input { flex: 1; min-width: 0; min-height: 44px; }
+.tes-model-save-row .btn { min-height: 44px; white-space: nowrap; }
+.tes-model-ok { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: var(--h-ink); margin: 0; }
+.tes-model-ok-ico { display: inline-flex; color: var(--color-success); }
+
 .tes-grid .tes-hero { margin-bottom: 0; }
 
 /* Herói: número à esquerda, sparkline à direita (desktop) */

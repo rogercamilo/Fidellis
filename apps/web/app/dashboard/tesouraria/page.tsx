@@ -8,7 +8,7 @@ import { OrganizationPicker } from '../../components/OrganizationPicker';
 import { Modal } from '../../components/Modal';
 import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
-import { IconArrowRight, IconBank, IconCash, IconCheck, IconCritical, IconWarning, Sparkline } from '../../components/icons';
+import { IconArrowRight, IconBank, IconCash, IconCheck, IconClose, IconCritical, IconInfo, IconWarning, Sparkline } from '../../components/icons';
 import {
   createTreasuryAccount, listPayables, listTreasuryAccounts, treasuryBalance, treasuryCashflow, treasuryTransfer,
   type CashFlowProjection, type LoginResult, type TreasuryAccount,
@@ -36,6 +36,20 @@ const accountOwnerCopy = {
   addPlaceholder: 'Nome da casa de missão ou empreendimento',
   addHelp: 'uma casa de missão ou empreendimento administrado pela comunidade (tem CNPJ próprio).',
 };
+
+// Modelo salvo de transferência recorrente (ex.: "Repasse mensal da secretaria").
+type TransferModel = { id: string; label: string; fromId: string; toId: string; amount: number };
+const MODELS_KEY = 'fidellis.tes.transferModels';
+function loadModels(): TransferModel[] {
+  try {
+    const raw = localStorage.getItem(MODELS_KEY);
+    const arr = raw ? (JSON.parse(raw) as TransferModel[]) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveModels(list: TransferModel[]) {
+  try { localStorage.setItem(MODELS_KEY, JSON.stringify(list)); } catch { /* storage indisponível */ }
+}
 
 type HeroMode = 'empty' | 'single' | 'list' | 'crowded';
 function heroMode(n: number): HeroMode {
@@ -97,6 +111,12 @@ export default function TesourariaPage() {
   const [transferError, setTransferError] = useState<string | null>(null); // erro de execução (no modal)
   const [transferDone, setTransferDone] = useState<string | null>(null); // sucesso (no modal)
 
+  // Modelos salvos (Degrau 1 de fluidez): o repasse recorrente vira atalho de 1 toque.
+  // Ficam no localStorage — é preferência local de quem usa, não depende de backend.
+  const [models, setModels] = useState<TransferModel[]>([]);
+  const [modelName, setModelName] = useState(''); // nome ao salvar o último registro como modelo
+  const [modelSaved, setModelSaved] = useState(false); // confirma que o modelo foi guardado
+
   const refresh = useCallback(async (t: string) => {
     // Promise.allSettled: cada dado que vier, renderiza; o que falhar não derruba os outros.
     const [accs, bal, cf, pay] = await Promise.allSettled([
@@ -123,7 +143,34 @@ export default function TesourariaPage() {
       setToken(t);
       void refresh(t);
     }
+    setModels(loadModels());
   }, [refresh]);
+
+  // Aplica um modelo salvo: pré-preenche o formulário num toque e leva o foco ao valor (para conferir).
+  function applyModel(m: TransferModel) {
+    setFromId(m.fromId);
+    setToId(m.toId);
+    setTransferAmount(String(m.amount));
+    setTransferValidation(null);
+    setTimeout(() => document.getElementById('tr-amt')?.focus(), 0);
+  }
+  function removeModel(id: string) {
+    const next = models.filter((m) => m.id !== id);
+    setModels(next);
+    saveModels(next);
+  }
+  // Guarda o registro recém-feito como modelo reutilizável (a partir do modal de sucesso).
+  function saveCurrentAsModel() {
+    const label = modelName.trim();
+    if (!label) return;
+    const next = [...models.filter((m) => m.label !== label), {
+      id: `m${Date.now()}`, label, fromId, toId, amount: Number(transferAmount),
+    }];
+    setModels(next);
+    saveModels(next);
+    setModelSaved(true);
+    setModelName('');
+  }
 
   async function addAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -173,8 +220,8 @@ export default function TesourariaPage() {
       await refresh(token);
       setTransferDone(
         fromBalNow !== undefined && toBalNow !== undefined
-          ? `Pronto. ${brl(amount)} de ${fromName} para ${toName}. Agora ${fromName} tem ${brl(fromBalNow - amount)} e ${toName}, ${brl(toBalNow + amount)}.`
-          : `Pronto. ${brl(amount)} transferido de ${fromName} para ${toName}.`,
+          ? `Pronto. Registramos ${brl(amount)} de ${fromName} para ${toName}. Agora ${fromName} tem ${brl(fromBalNow - amount)} e ${toName}, ${brl(toBalNow + amount)}.`
+          : `Pronto. Registramos ${brl(amount)} de ${fromName} para ${toName}.`,
       );
     } catch (err) {
       setTransferError(err instanceof Error ? err.message : ERR.generic);
@@ -187,6 +234,8 @@ export default function TesourariaPage() {
     setReviewing(false);
     setTransferError(null);
     setTransferDone(null);
+    setModelName('');
+    setModelSaved(false);
   }
 
   const cfData = cashflow.map((c) => ({ label: `${c.horizonDays} dias`, ...c }));
@@ -211,7 +260,15 @@ export default function TesourariaPage() {
   const projSentence = projectionSentence(consolidated, cashflow);
 
   const fromBal = accounts.find((a) => a.id === fromId)?.balance ?? 0;
-  const insufficient = Number(transferAmount) > fromBal;
+  const toBal = accounts.find((a) => a.id === toId)?.balance ?? 0;
+  const amountNum = Number(transferAmount);
+  const insufficient = amountNum > fromBal;
+  // Preview "antes → depois": aparece quando origem, destino e valor estão preenchidos.
+  const showPreview = !!fromId && !!toId && fromId !== toId && amountNum > 0;
+  // Modelos cujas contas ainda existem (IDs podem mudar entre ambientes).
+  const usableModels = models.filter(
+    (m) => accounts.some((a) => a.id === m.fromId) && accounts.some((a) => a.id === m.toId),
+  );
 
   // Sparkline do herói: série [saldo de hoje do 1º horizonte, projetado de cada horizonte].
   const sortedCf = [...cashflow].sort((a, b) => a.horizonDays - b.horizonDays);
@@ -507,11 +564,45 @@ export default function TesourariaPage() {
       <section className="home-sec rise rise-3">
         <div className="home-sec-head">
           <h2>O que fazer aqui</h2>
-          <p>Mover dinheiro entre contas da própria comunidade ou cadastrar uma nova conta.</p>
+          <p>Anotar um dinheiro que passou de uma conta para outra, ou cadastrar uma nova conta.</p>
         </div>
         <div className={`tes-row3${accounts.length < 2 ? ' is-single' : ''}`}>
           {accounts.length >= 2 && (
-          <Panel title="Transferir entre contas">
+          <Panel title="Registrar transferência entre contas">
+            {/* Nota de natureza escritural: o Fidellis anota, não executa no banco. */}
+            <p className="tes-note" role="note">
+              <span className="tes-note-ico" aria-hidden="true"><IconInfo size={16} /></span>
+              <span>Isto registra um movimento que você <strong>já fez no banco</strong>. O Fidellis não movimenta a sua conta bancária.</span>
+            </p>
+
+            {/* Atalhos de repasse recorrente: pré-preenchem o formulário num toque. */}
+            {usableModels.length > 0 && (
+              <div className="tes-models">
+                <span className="tes-models-title">Repasses que você salvou</span>
+                <ul className="tes-models-list">
+                  {usableModels.map((m) => {
+                    const mFrom = accounts.find((a) => a.id === m.fromId)?.name ?? '';
+                    const mTo = accounts.find((a) => a.id === m.toId)?.name ?? '';
+                    return (
+                      <li key={m.id}>
+                        <button type="button" className="tes-model-chip" onClick={() => applyModel(m)}>
+                          <span className="tes-model-label">{m.label}</span>
+                          <span className="tes-model-sub">{brl(m.amount)} · {mFrom} → {mTo}</span>
+                        </button>
+                        <button
+                          type="button" className="tes-model-del"
+                          onClick={() => removeModel(m.id)}
+                          aria-label={`Remover o repasse salvo "${m.label}"`}
+                        >
+                          <IconClose size={14} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
             <form onSubmit={reviewTransfer}>
               <div className="field">
                 <label htmlFor="tr-from">Tirar de</label>
@@ -540,36 +631,81 @@ export default function TesourariaPage() {
                   value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)}
                 />
               </div>
+
+              {/* Preview "antes → depois": mostra como cada conta fica enquanto o valor é digitado. */}
+              {showPreview && (
+                <div className="tes-preview" aria-live="polite">
+                  <span className="tes-preview-title">Como as contas ficam depois de registrar</span>
+                  <div className={`tes-preview-row${fromBal - amountNum < 0 ? ' is-neg' : ''}`}>
+                    <span className="tes-preview-name">{fromName}</span>
+                    <span className="tes-preview-nums">
+                      <span className="tes-preview-before">{brl(fromBal)}</span>
+                      <span className="tes-preview-arrow" aria-hidden="true"><IconArrowRight size={15} /></span>
+                      <span className="tes-preview-after">{brl(fromBal - amountNum)}</span>
+                    </span>
+                  </div>
+                  <div className="tes-preview-row">
+                    <span className="tes-preview-name">{toName}</span>
+                    <span className="tes-preview-nums">
+                      <span className="tes-preview-before">{brl(toBal)}</span>
+                      <span className="tes-preview-arrow" aria-hidden="true"><IconArrowRight size={15} /></span>
+                      <span className="tes-preview-after">{brl(toBal + amountNum)}</span>
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {transferValidation && <p className="error-text" role="alert">{transferValidation}</p>}
-              <button className="btn btn-primary" type="submit">Conferir antes de transferir</button>
+              <button className="btn btn-primary" type="submit">Conferir antes de registrar</button>
             </form>
 
             {/* Passos da transferência (conferir → resultado) num modal amplo, em destaque. */}
             <Modal
               open={reviewing}
               onClose={closeTransfer}
-              title={transferDone ? 'Transferência concluída' : 'Conferir transferência'}
+              title={transferDone ? 'Transferência registrada' : 'Conferir antes de registrar'}
               size="lg"
             >
               {transferDone ? (
                 <div className="tes-done" role="status" aria-live="polite">
                   <span className="tes-done-ico" aria-hidden="true"><IconCheck size={40} /></span>
                   <p>{transferDone}</p>
+                  {/* Oferece guardar como modelo reutilizável (repasse recorrente). */}
+                  {modelSaved ? (
+                    <p className="tes-model-ok" role="status">
+                      <span className="tes-model-ok-ico" aria-hidden="true"><IconCheck size={18} /></span>
+                      Repasse salvo. Da próxima vez ele aparece como atalho de um toque.
+                    </p>
+                  ) : (
+                    <div className="tes-model-save">
+                      <label htmlFor="tr-model">Faz esse repasse sempre? Salve para repetir num toque (opcional)</label>
+                      <div className="tes-model-save-row">
+                        <input
+                          id="tr-model" value={modelName} onChange={(e) => setModelName(e.target.value)}
+                          placeholder="ex.: Repasse mensal da secretaria"
+                        />
+                        <button className="btn btn-ghost" type="button" onClick={saveCurrentAsModel} disabled={!modelName.trim()}>
+                          Salvar para repetir
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <button className="btn btn-primary" type="button" onClick={closeTransfer}>Fechar</button>
                 </div>
               ) : (
-                <div className="tes-confirm" role="group" aria-label="Confirmar transferência">
+                <div className="tes-confirm" role="group" aria-label="Conferir o registro da transferência">
                   <p className="tes-confirm-lead">
-                    Você vai transferir <strong>{brl(Number(transferAmount))}</strong>{' '}
-                    de <strong>{fromName}</strong> para <strong>{toName}</strong>. O dinheiro sai de uma conta e
-                    entra na outra — o total da comunidade não muda.
+                    Você vai registrar <strong>{brl(Number(transferAmount))}</strong>{' '}
+                    de <strong>{fromName}</strong> para <strong>{toName}</strong>. Isto apenas anota no Fidellis um
+                    movimento que você já fez no banco — <strong>nenhum dinheiro é movimentado aqui</strong>. O total
+                    da comunidade não muda.
                   </p>
                   {insufficient && (
                     <div className="tes-alert is-warn" role="status">
                       <span className="tes-alert-ico" aria-hidden="true"><IconWarning size={20} /></span>
                       <div className="tes-alert-body">
-                        <span className="tes-alert-title">A conta {fromName} tem {brl(fromBal)} e você quer tirar {brl(Number(transferAmount))}.</span>
-                        <span className="tes-alert-do">Dá para seguir, mas essa conta fica negativa. Confira se o valor está certo.</span>
+                        <span className="tes-alert-title">Esta conta ficará com saldo negativo: {fromName} tem {brl(fromBal)} e você está registrando {brl(Number(transferAmount))}.</span>
+                        <span className="tes-alert-do">Dá para registrar assim, mas confira se o valor está certo ou se faltou registrar alguma entrada nessa conta.</span>
                       </div>
                     </div>
                   )}
@@ -577,14 +713,14 @@ export default function TesourariaPage() {
                     <div className="tes-alert is-critical" role="alert">
                       <span className="tes-alert-ico" aria-hidden="true"><IconCritical size={20} /></span>
                       <div className="tes-alert-body">
-                        <span className="tes-alert-title">Não foi possível concluir a transferência.</span>
+                        <span className="tes-alert-title">Não foi possível registrar a transferência.</span>
                         <span className="tes-alert-do">{transferError}</span>
                       </div>
                     </div>
                   )}
                   <div className="tes-confirm-actions">
                     <button className="btn btn-primary" type="button" onClick={confirmTransfer}>
-                      {insufficient ? 'Transferir mesmo assim' : 'Confirmar transferência'}
+                      {insufficient ? 'Registrar mesmo assim' : 'Confirmar registro'}
                     </button>
                     <button className="btn btn-ghost" type="button" onClick={closeTransfer}>Cancelar</button>
                   </div>

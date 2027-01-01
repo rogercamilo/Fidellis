@@ -42,11 +42,18 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript((th) => {
       sessionStorage.setItem('fidellis.session', JSON.stringify({ accessToken: 't', user: { email: 'i@x.org', displayName: 'Ivina' }, tenants: [], activeTenant: 'demo' }));
       localStorage.setItem('fidellis.theme', th);
-      document.documentElement.dataset.theme = th;
+      if (document.documentElement) document.documentElement.dataset.theme = th;
+      // Semeia um repasse salvo para auditar os chips de atalho.
+      localStorage.setItem('fidellis.tes.transferModels', JSON.stringify([{ id: 'm1', label: 'Repasse mensal da secretaria', fromId: 'a1', toId: 'a2', amount: 2000 }]));
     }, theme);
     await mock(page, cashflow);
     await page.goto(`${BASE}/dashboard/tesouraria`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(700);
+    // Preenche o form para auditar também a nota e o preview "antes → depois".
+    await page.selectOption('#tr-from', { index: 1 }).catch(() => {});
+    await page.selectOption('#tr-to', { index: 2 }).catch(() => {});
+    await page.fill('#tr-amt', '500').catch(() => {});
+    await page.waitForTimeout(200);
     const results = await new AxeBuilder({ page })
       .include('.tes')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag2aaa', 'wcag21aaa'])

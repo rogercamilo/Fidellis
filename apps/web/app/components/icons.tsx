@@ -86,6 +86,17 @@ export function IconCheck(props: IconProps) {
   );
 }
 
+/** Informação — círculo com "i", para notas explicativas/pedagógicas. */
+export function IconInfo(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 8h.01" />
+    </svg>
+  );
+}
+
 /** Fechar (X) — usado em modais e dispensáveis. */
 export function IconClose(props: IconProps) {
   return (
