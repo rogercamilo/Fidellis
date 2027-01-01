@@ -85,24 +85,16 @@ vs colunas novas):
 - **Regras a testar (integração + stack real):** Σ formas = total; dupla conferência; depósito só da
   espécie; transição in_transit→confirmed; só-em-caixa/sem-reabrir (já existem).
 
-## 6. Decisões do PO (2027-01) ✅
+## 6. Pontos a decidir com o PO (antes de codar)
 
-1. **Granularidade:** ✅ **valor por tipo** na entrada (dízimo/oferta/doação) + **identificar o
-   contribuinte do dízimo** (declaração). Oferta/doação avulsas/anônimas. Envelope-por-pessoa = evolução.
-2. **Conta destino de cartão/PIX:** ✅ **escolhida a cada entrada** (o usuário indica a conta onde
-   crédito/débito/PIX caíram, ao registrar). Âncora para a conciliação.
-3. **Migração:** ✅ **entidade `Entry` canônica agora** (a que a D-05 havia diferido) — modelo unificado,
-   não só colunas em `cash_session`.
-
-## 6.1 Sequência de construção (camadas, cada uma validada na stack real)
-1. **Backend — domínio:** entidade `Entry` canônica + formas de recebimento + tipos + vínculo à sessão/
-   origem + depósito 2 fases + trilha; migração.
-2. **Backend — serviços/regras:** registrar entrada (Σ formas = total; conta destino por forma),
-   fechamento com dupla conferência, depósito registrar→confirmar, auditoria. Testes de integração.
-3. **Backend — endpoints** + BFF.
-4. **Frontend:** telas (registrar entrada, contar/conferir por forma, depósito 2 fases, lista + status
-   progressivo + drill-down) pelos gates do estúdio.
-5. **Validação ponta a ponta** na stack real do Docker.
+1. **Granularidade dos tipos:** dízimo/oferta/doação como **valores por tipo na entrada** (simples) ou
+   **contribuições individualizadas** (envelope por contribuinte — mais governança, mais atrito)? Recomendo
+   começar por valores-por-tipo + **identificar o dízimo** (contribuinte) quando houver, deixando o
+   envelope-por-pessoa para evolução.
+2. **Cartão/PIX caem em qual conta?** Precisam de uma **conta destino** (adquirente/banco) por forma —
+   configurável por organização? (Impacta conciliação.)
+3. **Tabela nova vs colunas:** preferência por migração incremental (colunas em `cash_session`) ou
+   entidade canônica `Entry` (a D-05 diferiu a `Entry` canônica)?
 
 ## 7. Telas (frontend)
 
