@@ -22,6 +22,7 @@ export const TERMS = {
   saldoProjetado: { label: 'Saldo projetado', hint: 'Uma estimativa de quanto dinheiro você terá numa data futura, somando o que já tem com o que deve entrar e tirar o que deve sair.' },
   comprometido: { label: 'Valor comprometido', hint: 'A parte do saldo que já tem destino certo: contas a pagar em aberto ou aprovadas que ainda vão sair.' },
   disponivelLivre: { label: 'Disponível para usar', hint: 'O que sobra do saldo depois de reservar as contas a pagar já previstas — o dinheiro que você pode movimentar sem deixar um pagamento a descoberto.' },
+  conferenciaDois: { label: 'Conferida por duas pessoas', hint: 'Uma pessoa conta o dinheiro e outra confere. Isso dá transparência e protege quem cuida do caixa — ninguém fica sozinho com a responsabilidade.' },
 } as const;
 
 export type TermKey = keyof typeof TERMS;

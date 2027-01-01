@@ -165,6 +165,44 @@ de tela recebe). Se um saldo resultante fica negativo, **reforce com cor E texto
 aviso/â­mbar no modal explicando o que fazer) — nunca só cor. É a conferência "de papel" que o usuário já
 fazia, agora feita pela tela.
 
+## N. Jornada na língua do usuário > ciclo técnico do sistema
+
+**Lição (Caixa, jan/2027):** a tela expunha o **ciclo interno** ("sessão de caixa", "abrir", "fechar",
+"depositar") com 3 painéis competindo. A Ivina travava **antes de anotar qualquer coisa** ("só quero
+anotar o dinheiro que tá na minha mão, por que 'abrir uma sessão'?"). O modelo mental dela é uma
+**jornada**: recebi → anoto → conto/confiro → levo ao banco.
+
+**Padrão:** reenquadre o ciclo técnico como **jornada de passos na língua do usuário, uma coisa por
+vez**. Um **herói do passo atual** (registrar, ou continuar a contagem) + uma **régua de estado
+visível** (`Registrada → Em contagem → Contada e conferida → Depositada`) onde o estado vem de
+**número/check + rótulo** (nunca só cor; `aria-current="step"`). Ações que não são "de agora" (ex.:
+depositar) viram **contextuais** (aparecem quando a etapa chega), e a exceção rara fica **recolhida**
+num `<details>` — não compete com o principal. Cada passo termina dizendo **o que vem depois**
+("quando terminar de contar, clique em Contar e conferir").
+
+## O. Contador de denominação tira o "medo de errar a conta"
+
+**Lição:** o medo do voluntário ao fechar o caixa é **errar a soma do dinheiro na mão**. Pedir só "total
+conferido" joga a conta de cabeça nele.
+
+**Padrão:** ofereça **contar por denominação** — grade `cédula/moeda → quantidade → subtotal`, com
+**total somando ao vivo** (`aria-live`), para ninguém somar de cabeça. É **frontend puro** (o back
+recebe só o total). Mantenha **revelável**: alternador "Já sei o total" × "Contar cédula por cédula"
+(quem tem o valor não é obrigado à grade). Reaproveita a lição M (preview/total ao vivo).
+
+## P. Controle interno sem jargão de auditoria
+
+**Lição:** "dupla conferência", "segregação de funções", "receita de 1ª classe", "PSP" excluem o leigo
+e **não podem sumir** (são controle sério). A Ivina não pode perder o controle, mas o jargão a afasta.
+
+**Padrão:** **preserve o conceito, traduza a casca.** "Conferida por duas pessoas" + **o porquê em
+linguagem de cuidado** ("uma conta e outra confere — protege quem cuida do caixa") comunica segregação
+de funções sem soar a auditoria/vigilância (a Ivina se sentiu *protegida*, não vigiada). Jargão de
+varejo/ERP (sessão, float, Z-report, PSP, "1ª classe") → traduzir para a língua da paróquia; termos de
+ofício de verdade (dízimo/oferta/doação) → manter + explicar (F=5, ver [[fidellis-domain-terms-keep]]).
+Mostre a trilha "quem contou × quem conferiu" com o dado que o back já tem (`confirmedBy`); o gesto de
+autenticação do 2º responsável pode ser diferido sem perder a pedagogia.
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).
