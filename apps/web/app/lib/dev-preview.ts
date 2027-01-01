@@ -85,6 +85,14 @@ const treasuryCashflowData = () => {
   ];
 };
 
+// ---- Caixa (sessões) — estado em memória, para o demo ser funcional de ponta a ponta ----
+type DemoCashSession = {
+  id: string; accountId: string; eventLabel: string | null; status: string;
+  countedAmount: number | null; openedBy: string; confirmedBy: string | null;
+  closedAt: string | null; depositedMovementId: string | null;
+};
+const cashSessions: DemoCashSession[] = [];
+
 let installed = false;
 
 const PREVIEW_KEY = 'fidellis.preview';
@@ -164,6 +172,56 @@ export function installPreviewMock(): boolean {
         if (to) to.balance += amt;
         return json({ outflowId: 'o1', inflowId: 'i1', amount: amt });
       } catch { return json({ message: 'Corpo inválido.' }, 400); }
+    }
+
+    // Caixa — sessões (abrir → contar/fechar → depositar) com estado em memória.
+    // NB: isto simula o fluxo para o estúdio renderizar as telas; NÃO valida as regras
+    // de negócio reais (segregação de funções, dupla-entrada, razão) — essas vivem no core.
+    if (url.includes('/api/finance/cash-sessions')) {
+      const method = (init?.method ?? 'GET').toString().toUpperCase();
+      const closeM = url.match(/cash-sessions\/([^/?]+)\/close/);
+      if (closeM && method === 'POST') {
+        const s = cashSessions.find((x) => x.id === closeM[1]);
+        if (s) {
+          try { const b = JSON.parse(String(init?.body ?? '{}')); s.countedAmount = Number(b.countedAmount ?? 0) || 0; } catch { /* corpo vazio */ }
+          s.status = 'closed'; s.confirmedBy = 'Conselho (demo)'; s.closedAt = new Date().toISOString();
+        }
+        return json(s ?? {}, 200);
+      }
+      const depM = url.match(/cash-sessions\/([^/?]+)\/deposit/);
+      if (depM && method === 'POST') {
+        const s = cashSessions.find((x) => x.id === depM[1]);
+        if (s && !s.depositedMovementId) {
+          s.depositedMovementId = `mov-${Date.now()}`;
+          // Reflete o depósito na Tesouraria: sai do caixa, entra no banco escolhido.
+          try {
+            const b = JSON.parse(String(init?.body ?? '{}'));
+            const cash = treasuryAccounts.find((a) => a.id === s.accountId);
+            const bank = treasuryAccounts.find((a) => a.id === b.bankAccountId);
+            const amt = s.countedAmount ?? 0;
+            if (cash) cash.balance -= amt;
+            if (bank) bank.balance += amt;
+          } catch { /* corpo vazio */ }
+        }
+        return json({ id: depM[1], depositedMovementId: s?.depositedMovementId ?? null }, 200);
+      }
+      if (url.includes('/cash-sessions/open') && method === 'POST') {
+        try {
+          const b = JSON.parse(String(init?.body ?? '{}'));
+          const s: DemoCashSession = {
+            id: `cs${Date.now()}`, accountId: b.accountId ?? 'ta3', eventLabel: b.eventLabel ?? null,
+            status: 'open', countedAmount: null, openedBy: 'Equipe Demo', confirmedBy: null,
+            closedAt: null, depositedMovementId: null,
+          };
+          cashSessions.unshift(s);
+          return json(s, 201);
+        } catch { return json({ message: 'Corpo inválido.' }, 400); }
+      }
+      return json(cashSessions);
+    }
+    // Lançamento manual de entrada (D-05) — recebimento fora do PSP.
+    if (url.includes('/api/finance/entries')) {
+      return json({ id: `me${Date.now()}`, amount: 0, source: 'manual', status: 'confirmed' }, 201);
     }
 
     // Área interna (dashboard) — específicos primeiro, depois um default seguro.
