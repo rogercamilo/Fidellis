@@ -495,6 +495,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
    riqueza de ERP com clareza Apple. Escopo .home-v2 (não altera
    outras telas). Pedagogia embutida + AAA (contraste, foco, 44px).
    ============================================================ */
+/* Tokens também no :root para que MODAIS (portal no document.body, fora do .home-v2) os herdem. */
+:root { --h-ink: #16263a; --h-muted: #44566b; --h-line: #e4e8ee; }
+:root[data-theme="dark"] { --h-ink: var(--color-text); --h-muted: var(--color-text-muted); --h-line: var(--color-border); }
 .home-v2 { --h-ink: #16263a; --h-muted: #44566b; --h-line: #e4e8ee; }
 
 /* Hero acolhedor */
@@ -1086,10 +1089,32 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .cx-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 
 /* Modal de contagem */
-.cx-count-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-surface-2, color-mix(in srgb, var(--h-ink) 5%, transparent)); border: 1px solid var(--h-line); margin-bottom: 1rem; }
-.cx-seg { min-height: 40px; padding: 0 0.9rem; border: none; background: none; cursor: pointer; border-radius: 8px; font: inherit; font-weight: 600; color: var(--h-muted); }
-.cx-seg.is-on { background: var(--color-primary); color: var(--color-on-primary); }
+/* Seletor de modo: dois cartões-opção lado a lado, ambos claramente selecionáveis. */
+.cx-how { margin-bottom: 1.1rem; }
+.cx-how-label { display: block; font-size: 0.86rem; font-weight: 600; color: var(--h-ink); margin-bottom: 0.5rem; }
+.cx-count-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+@media (max-width: 520px) { .cx-count-toggle { grid-template-columns: 1fr; } }
+.cx-seg { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; min-height: 56px; padding: 0.6rem 0.85rem; cursor: pointer; border-radius: 12px; border: 1.5px solid var(--h-line); font: inherit; background: color-mix(in srgb, var(--h-ink) 6%, var(--color-surface)); color: var(--h-ink); transition: border-color 0.12s ease, background 0.12s ease; }
+.cx-seg:hover { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); }
+.cx-seg-title { font-weight: 700; font-size: 0.95rem; }
+.cx-seg-sub { font-size: 0.8rem; color: var(--h-muted); }
+/* Opção ativa: preenchida + moldura forte (a seleção não fica só na cor). */
+.cx-seg.is-on { background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.cx-seg.is-on .cx-seg-title { color: var(--h-ink); }
+.cx-seg.is-on .cx-seg-sub { color: var(--h-ink); }
 .cx-seg:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.45); }
+@media (prefers-reduced-motion: reduce) { .cx-seg { transition: none; } }
+
+/* Campo de dinheiro: R$ embutido, digitação livre (aceita vírgula), sem setinhas. */
+.cx-money { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--h-line); border-radius: 10px; background: var(--color-surface); padding: 0 0.75rem; max-width: 260px; }
+.cx-money:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.25); }
+.cx-money-cur { color: var(--h-muted); font-weight: 700; flex: 0 0 auto; }
+.cx-money input { border: none !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-height: 44px; font-size: 1.05rem; font-variant-numeric: tabular-nums; width: 100%; }
+.cx-money input:focus { outline: none; box-shadow: none !important; }
+/* Sem setinhas em inputs numéricos do caixa (contagem de cédulas) */
+.caixa input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.caixa input[type="number"]::-webkit-outer-spin-button,
+.caixa input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .cx-denom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; }
 .cx-denom { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.7rem; border: 1px solid var(--h-line); border-radius: 10px; }
 .cx-denom-face { font-weight: 700; color: var(--h-ink); min-width: 72px; font-variant-numeric: tabular-nums; flex: 0 0 auto; }

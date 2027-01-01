@@ -367,7 +367,10 @@ export default function CaixaPage() {
               <div className="cx-row">
                 <div className="field" style={{ flex: 1 }}>
                   <label htmlFor="me-amt">Valor (R$)</label>
-                  <input id="me-amt" type="number" step="0.01" min="0.01" value={meAmount} onChange={(e) => setMeAmount(e.target.value)} required />
+                  <div className="cx-money">
+                    <span className="cx-money-cur" aria-hidden="true">R$</span>
+                    <input id="me-amt" type="text" inputMode="decimal" placeholder="0,00" value={meAmount} onChange={(e) => setMeAmount(e.target.value.replace(/[^\d.,]/g, ''))} required />
+                  </div>
                 </div>
                 <div className="field" style={{ width: 160 }}>
                   <label htmlFor="me-type">É o quê?</label>
@@ -406,9 +409,18 @@ export default function CaixaPage() {
               </span>
             </p>
 
-            <div className="cx-count-toggle" role="group" aria-label="Como contar">
-              <button type="button" className={`cx-seg ${!useDenom ? 'is-on' : ''}`} onClick={() => setUseDenom(false)}>Já sei o total</button>
-              <button type="button" className={`cx-seg ${useDenom ? 'is-on' : ''}`} onClick={() => setUseDenom(true)}>Contar cédula por cédula</button>
+            <div className="cx-how">
+              <span className="cx-how-label" id="cx-how-label">Como você quer contar o dinheiro? Escolha uma opção:</span>
+              <div className="cx-count-toggle" role="radiogroup" aria-labelledby="cx-how-label">
+                <button type="button" role="radio" aria-checked={!useDenom} className={`cx-seg ${!useDenom ? 'is-on' : ''}`} onClick={() => setUseDenom(false)}>
+                  <span className="cx-seg-title">Já sei o total</span>
+                  <span className="cx-seg-sub">digito o valor contado</span>
+                </button>
+                <button type="button" role="radio" aria-checked={useDenom} className={`cx-seg ${useDenom ? 'is-on' : ''}`} onClick={() => setUseDenom(true)}>
+                  <span className="cx-seg-title">Contar cédula por cédula</span>
+                  <span className="cx-seg-sub">o sistema soma para mim</span>
+                </button>
+              </div>
             </div>
 
             {useDenom ? (
@@ -436,7 +448,13 @@ export default function CaixaPage() {
             ) : (
               <div className="field cx-counted-field">
                 <label htmlFor="cx-counted">Quanto você contou no total (R$)</label>
-                <input id="cx-counted" type="number" step="0.01" min="0" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus />
+                <div className="cx-money">
+                  <span className="cx-money-cur" aria-hidden="true">R$</span>
+                  <input
+                    id="cx-counted" type="text" inputMode="decimal" placeholder="0,00"
+                    value={counted} onChange={(e) => setCounted(e.target.value.replace(/[^\d.,]/g, ''))} autoFocus
+                  />
+                </div>
               </div>
             )}
 
