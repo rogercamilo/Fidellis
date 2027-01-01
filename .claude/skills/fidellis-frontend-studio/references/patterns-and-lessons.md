@@ -203,6 +203,25 @@ ofício de verdade (dízimo/oferta/doação) → manter + explicar (F=5, ver [[f
 Mostre a trilha "quem contou × quem conferiu" com o dado que o back já tem (`confirmedBy`); o gesto de
 autenticação do 2º responsável pode ser diferido sem perder a pedagogia.
 
+## Q. Composição precisa de GATE próprio (não basta AAA + Ivina + QA)
+
+**Lição (PO, Tesouraria→Caixa, jan/2027):** o mesmo defeito — **conteúdo empilhado à esquerda com faixa
+morta à direita** — passou batido pelos gates de compreensão (Ivina), contraste (AAA) e função (QA),
+porque **nenhum deles olha diagramação**. O PO teve de pegar à mão, duas vezes. A causa real não foi
+"faltou a lição" (o padrão F existia), foi **a lição não ser uma trava verificável**.
+
+**Padrão (processo, não CSS):**
+- Composição tem **gate próprio**: o papel **Crítico de composição** (veto) + o `check-composition.mjs`
+  (mede onde o conteúdo pintado *pára* por seção — reprova card full-width com form hugging-left) +
+  a seção **C/L** do `preflight-checklist.md`.
+- **"Pronto" é definição objetiva**, não aval do líder: axe AA limpo + `check-composition` verde +
+  checklist todo ✅ + F preservada + Ivina conclui sozinha.
+- **Write-back obrigatório:** defeito que escapa (inclusive pego pelo PO) vira item novo no checklist +
+  lição aqui + checagem no harness, **antes** de fechar o ciclo. É assim que a skill fica mais
+  assertiva a cada tela (ver seção "Aprendizado real" da `SKILL.md`).
+- **Regra de ouro de layout:** bloco estreito nunca sozinho num canto → companheiro à direita (grade
+  de largura cheia, ex. `7fr/5fr`) ou largura plena; blocos irmãos de mesma altura (reforça F).
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).

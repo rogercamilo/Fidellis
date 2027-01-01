@@ -82,6 +82,14 @@ volta. Rode em paralelo quando as tarefas forem independentes.
   parecer sobre aparência, comunicação (tom/termos/vocabulário), **participa dos testes funcionais**
   (tenta completar a tarefa como ela faria) e julga a **jornada/experiência**. O veredito dela é
   critério de aceite, não decoração.
+- 🧱 **Crítico de composição (revisor adversarial com VETO)** — papel separado da Ivina (compreensão)
+  e do Auditor AAA (contraste). **Função única: tentar REPROVAR a tela renderizada** contra o
+  `references/preflight-checklist.md` e os padrões A–P, com foco no que os outros papéis são cegos para
+  ver: **diagramação/composição** — faixa morta, alinhamento, equilíbrio, largura cheia, hierarquia.
+  Recebe as **imagens** (desktop+mobile, 2 temas) + o relatório do **`check-composition.mjs`**. Entrega
+  uma lista de reprovações, cada uma citando o item do checklist violado. **Enquanto houver uma
+  reprovação, o ciclo NÃO fecha.** Este papel existe porque o PO vinha sendo, de fato, o único gate de
+  composição (faixa morta à esquerda reapareceu na Tesouraria e no Caixa) — agora é interno e obrigatório.
 
 ## O ciclo de retrofit (execute nesta ordem)
 
@@ -100,10 +108,15 @@ Para uma tela (ou um lote), conduza:
    vermelho dos indicadores em posição crítica). Apresente a proposta ao usuário antes de implementar
    mudanças de peso.
 5. **Implementar.** O **Engenheiro de front** aplica, preservando a riqueza funcional.
-6. **Verificar.** **Auditor AAA** e **QA funcional** rodam de novo → scorecard "depois" + screenshots
-   "depois" + regressão funcional. A **Ivina** faz o teste final: tenta completar a tarefa sozinha e
-   dá o veredito de aparência, comunicação e jornada.
-7. **Entregar o dossiê** (formato abaixo).
+6. **Verificar (o PORTÃO).** **Auditor AAA** e **QA funcional** rodam de novo → scorecard "depois" +
+   screenshots "depois" + regressão funcional. O **Crítico de composição** roda o
+   `references/preflight-checklist.md` inteiro contra a **imagem renderizada** (desktop+mobile, 2 temas)
+   + o **`check-composition.mjs`** e marca cada item com ✅ + evidência ou ❌ + conserto. A **Ivina** faz
+   o teste final (tenta completar a tarefa sozinha). **Definição de PRONTO (inegociável):** axe AA 100%
+   limpo nos 2 temas + `check-composition` verde + **todos os itens do checklist ✅** + regressão sem
+   perda de F + Ivina conclui sozinha. **Qualquer ❌ reabre o passo 5** — "pronto" não é decisão
+   subjetiva do líder.
+7. **Aprender + entregar.** Faça o **write-back** (ver "Aprendizado real") e só então entregue o dossiê.
 
 Não precisa de todos os papéis em toda tarefa — um pedido de "só auditar a acessibilidade da tela X"
 usa o Auditor + Ivina. Um redesign completo usa o time todo. Use julgamento, mas **nunca pule a
@@ -164,6 +177,48 @@ funcional do QA (nenhuma capacidade perdida). O delta é a evidência de que voc
 certa — nem de menos (continua excluindo), nem demais (perdeu a riqueza). Detalhe e exemplos em
 `references/fidelity-vs-clarity.md`.
 
+## Gate de composição (portão visual — inegociável)
+
+A matriz F×A cuida de **quanto** simplificar; ela **não** garante boa **diagramação**. O defeito que
+mais escapou (e que o PO teve de pegar à mão, duas vezes) é **conteúdo empilhado à esquerda com faixa
+morta à direita** — invisível para os gates de compreensão (Ivina), contraste (AAA) e função (QA).
+Por isso a composição tem portão próprio:
+
+- **Regra de ouro:** o conteúdo **preenche a largura útil**. Formulário/bloco estreito **nunca fica
+  sozinho num canto** — ou ganha um **companheiro à direita** (grade de largura cheia, ex.: Tesouraria
+  `7fr/5fr`, recheio útil) ou vira **largura plena**. Blocos irmãos de **mesma altura**. (Padrões C/F
+  do `preflight-checklist.md`.)
+- **Cheque por máquina, antes do humano:** rode `harness/check-composition.mjs` (mede o conteúdo
+  pintado por seção e sinaliza `DEAD-SPACE`/`LEFT-COLUMN`). Ele mede **onde o conteúdo pára**, não a
+  caixa — um card full-width com form hugging-left é reprovado. Verde é pré-condição de "pronto".
+- **Crítico de composição** assina o checklist olhando a **imagem**. Ele tem veto.
+- **Assertividade:** o líder roda o cheque geométrico + o Crítico **antes** de mostrar ao PO. **Se o PO
+  pegar um defeito de composição, considere isso uma FALHA DO GATE** (não "mais uma rodada"): conserte
+  a tela E crie a trava que faltava (write-back). O objetivo é o PO nunca mais precisar ser o gate.
+
+## Aprendizado real: o loop que torna a skill mais assertiva
+
+A skill não fica mais inteligente acumulando prosa — fica inteligente quando **cada defeito vira uma
+trava verificável que a próxima tela é obrigada a rodar**. O aprendizado é um **loop fechado e
+obrigatório**, não um arquivo de anotações:
+
+1. **Ler antes de desenhar (passo 4):** abra o `references/preflight-checklist.md`. A proposta tem de
+   satisfazer **todos** os itens **por construção**. Todo item é uma lição de um ciclo anterior.
+2. **Rodar como gate (passo 6):** verifique **cada** item contra a tela renderizada, com evidência
+   (qual screenshot / qual número do axe / saída do `check-composition`). "Pronto" é proibido com
+   qualquer ❌.
+3. **Write-back obrigatório (passo 7):** todo defeito novo — pego pelo Crítico, pelo cheque geométrico
+   **ou pelo PO** — antes de encerrar o ciclo, vira **(a)** um novo item no `preflight-checklist.md`,
+   **(b)** uma lição em `patterns-and-lessons.md`, e **(c)** se for mecanizável, uma checagem no
+   harness. Registre no "Histórico de aprendizado" do checklist **o que aquele ciclo acrescentou**.
+4. **Regressão de lições:** como toda tela nova roda o checklist **inteiro e acumulado**, uma lição
+   aprendida numa tela **protege todas as seguintes** (foi a ausência disso que deixou o Caixa repetir
+   o erro da Tesouraria). O checklist só cresce; nunca encolhe sem justificativa escrita.
+
+O teste de que o loop está vivo: **a skill deveria conseguir fechar um retrofit de alto padrão sem o
+PO precisar apontar diagramação.** Se precisou, o loop falhou naquele ponto — e o conserto é fortalecer
+o gate, não só a tela.
+
 ## Formato do dossiê de entrega
 
 Sempre feche um ciclo com este relatório (adapte seções ao escopo):
@@ -185,8 +240,10 @@ Sempre feche um ciclo com este relatório (adapte seções ao escopo):
 - Visual: <decisões>
 - Comunicação (UX writing): <termos/tom antes→depois>
 
-## 4. Verificação (depois)
-- Scorecard AAA antes→depois: <delta>
+## 4. Verificação (o portão)
+- Scorecard AAA antes→depois: <delta> (AA 100% limpo nos 2 temas?)
+- check-composition: <PASS/FAIL por estado×tema>
+- Checklist pré-entrega: <todos ✅? quais itens e evidência; o que o Crítico de composição apontou>
 - Regressão funcional (F preservada): <nenhuma capacidade perdida? / achados>
 - Atrito residual (A depois): <parecer da Ivina + conseguiu concluir sozinha?>
 - Parecer da Ivina (depois): aparência / comunicação / jornada — e SE ela conseguiu sozinha
@@ -194,7 +251,10 @@ Sempre feche um ciclo com este relatório (adapte seções ao escopo):
 ## 5. Antes/Depois
 - Screenshots: <caminhos>
 
-## 6. Pendências / próxima tela
+## 6. Aprendizado deste ciclo (write-back)
+- Novos itens no checklist / lições em patterns-and-lessons / checagens no harness: <o que foi acrescentado>
+
+## 7. Pendências / próxima tela
 ```
 
 ## Como falar com o usuário
@@ -221,3 +281,9 @@ implementar — é o fluxo de trabalho do projeto (detalhar → PO revisa → en
   cor por tema; correção de domínio sem inventar conceito; **verificar por imagem + axe ANTES de
   declarar pronto**). **Leitura obrigatória nos passos 4 (Projetar), 5 (Implementar) e 6 (Verificar).**
   Toda nova lição de uma tela deve ser **acrescentada aqui**.
+- `references/preflight-checklist.md` — **o GATE vinculante** (pass/fail com evidência) que toda tela
+  atravessa antes de "pronto". É a memória institucional que **aprende** (cresce a cada ciclo via
+  write-back). **Ler no passo 4; rodar inteiro no passo 6.** "Pronto" proibido com qualquer ❌.
+- `harness/check-composition.mjs` — cheque geométrico que pega **faixa morta / coluna à esquerda** por
+  máquina (mede onde o conteúdo pintado pára por seção). CLI: `MSYS_NO_PATHCONV=1 BASE_URL=... ROUTES=/dashboard/x node check-composition.mjs`.
+  Verde é pré-condição de "pronto" (item L1 do checklist).
