@@ -1044,6 +1044,19 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .cx-hero.is-empty p { color: var(--h-muted); max-width: 54ch; margin: 0; }
 .cx-start-form { margin-top: 1.1rem; border-top: 1px solid var(--h-line); padding-top: 1.1rem; max-width: 460px; }
 
+/* Herói de início em 2 colunas: form à esquerda + guia pedagógico à direita (largura cheia). */
+.cx-hero-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
+@media (min-width: 1024px) { .cx-hero-grid { grid-template-columns: 7fr 5fr; } }
+.cx-hero-col-main { min-width: 0; }
+.cx-guide { background: color-mix(in srgb, var(--color-primary) 5%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent); border-radius: 14px; padding: 1.1rem 1.25rem; }
+.cx-guide h3 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--h-ink); }
+.cx-guide-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.85rem; }
+.cx-guide-steps li { display: flex; gap: 0.7rem; align-items: flex-start; }
+.cx-guide-num { flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--color-surface); border: 1.5px solid var(--h-line); font-weight: 700; font-size: 0.85rem; color: var(--h-muted); }
+.cx-guide-num.is-now { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.cx-guide-txt { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.86rem; line-height: 1.4; color: var(--h-muted); }
+.cx-guide-txt strong { color: var(--h-ink); font-size: 0.92rem; }
+
 /* Régua de etapas (acessível: número/check + rótulo, não só cor) */
 .cx-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 1.2rem 0 0; padding: 1rem 0 0; border-top: 1px solid var(--h-line); }
 .cx-step { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.86rem; color: var(--h-muted); }

@@ -22,7 +22,7 @@ function mock(page, sessions) {
 
 const browser = await chromium.launch();
 for (const theme of ['light', 'dark']) {
-  for (const [name, sessions, openModal] of [['lista', [open, closed], false], ['contagem', [open], true]]) {
+  for (const [name, sessions, openModal] of [['inicio', [], false], ['lista', [open, closed], false], ['contagem', [open], true]]) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await page.addInitScript((th) => {

@@ -247,33 +247,51 @@ export default function CaixaPage() {
         </section>
       ) : (
         <section className="cx-hero is-start rise rise-2" aria-label="Registrar a coleta">
-          <div className="cx-hero-head">
-            <div>
+          <div className="cx-hero-grid">
+            <div className="cx-hero-col-main">
               <span className="cx-hero-kicker">Começar</span>
               <h2>Registrar a coleta de hoje</h2>
               <p className="cx-hero-sub">Recebeu o dinheiro da missa? Registre a coleta para começar a contagem.</p>
-            </div>
-          </div>
-          {canLaunch ? (
-            <form className="cx-start-form" onSubmit={submitOpen}>
-              {cashAccounts.length > 1 && (
-                <div className="field">
-                  <label htmlFor="cx-acc">De qual caixa</label>
-                  <select id="cx-acc" value={cashAccountId} onChange={(e) => setCashAccountId(e.target.value)}>
-                    {cashAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                </div>
+              {canLaunch ? (
+                <form className="cx-start-form" onSubmit={submitOpen}>
+                  {cashAccounts.length > 1 && (
+                    <div className="field">
+                      <label htmlFor="cx-acc">De qual caixa</label>
+                      <select id="cx-acc" value={cashAccountId} onChange={(e) => setCashAccountId(e.target.value)}>
+                        {cashAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div className="field">
+                    <label htmlFor="cx-ev">Qual missa ou evento? <span className="field-opt">(opcional)</span></label>
+                    <input id="cx-ev" placeholder="Ex.: Missa de domingo 10h" value={eventLabel} onChange={(e) => setEventLabel(e.target.value)} />
+                    <p className="field-help">ajuda a reconhecer esta coleta na lista depois</p>
+                  </div>
+                  <button className="btn btn-primary" type="submit">Registrar a coleta</button>
+                </form>
+              ) : (
+                <p className="muted">Seu perfil não registra coletas. Fale com a coordenação.</p>
               )}
-              <div className="field">
-                <label htmlFor="cx-ev">Qual missa ou evento? <span className="field-opt">(opcional)</span></label>
-                <input id="cx-ev" placeholder="Ex.: Missa de domingo 10h" value={eventLabel} onChange={(e) => setEventLabel(e.target.value)} />
-                <p className="field-help">ajuda a reconhecer esta coleta na lista depois</p>
-              </div>
-              <button className="btn btn-primary" type="submit">Registrar a coleta</button>
-            </form>
-          ) : (
-            <p className="muted">Seu perfil não registra coletas. Fale com a coordenação.</p>
-          )}
+            </div>
+            {/* Companheiro pedagógico: ensina a jornada e preenche a largura (gate de composição). */}
+            <aside className="cx-guide" aria-label="Como funciona a coleta">
+              <h3>Como funciona, passo a passo</h3>
+              <ol className="cx-guide-steps">
+                <li>
+                  <span className="cx-guide-num is-now" aria-hidden="true">1</span>
+                  <span className="cx-guide-txt"><strong>Registrar a coleta</strong>Você está aqui: dê um nome e comece a contagem.</span>
+                </li>
+                <li>
+                  <span className="cx-guide-num" aria-hidden="true">2</span>
+                  <span className="cx-guide-txt"><strong>Contar e conferir</strong>Conte o dinheiro — cédula por cédula, se quiser — e confira com uma segunda pessoa.</span>
+                </li>
+                <li>
+                  <span className="cx-guide-num" aria-hidden="true">3</span>
+                  <span className="cx-guide-txt"><strong>Depositar no banco</strong>Quando levar o dinheiro ao banco, anote aqui que depositou.</span>
+                </li>
+              </ol>
+            </aside>
+          </div>
         </section>
       )}
 
