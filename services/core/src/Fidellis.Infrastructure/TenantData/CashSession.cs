@@ -24,24 +24,8 @@ public sealed class CashSession : Entity
     /// <summary>Data em que a arrecadação de fato ocorreu (informada pelo usuário; ≠ data do registro).</summary>
     public DateOnly? OriginOccurredAt { get; set; }
 
-    /// <summary>Valor <b>em espécie</b> conferido no fechamento (só a espécie entra no caixa e é depositada).</summary>
+    /// <summary>Valor conferido no fechamento.</summary>
     public decimal? CountedAmount { get; set; }
-
-    // ---- Formas de recebimento (Camada 2): total da entrada = espécie + crédito + débito + PIX. ----
-    /// <summary>Total recebido em cartão de crédito (cai na conta/adquirente — não passa por depósito).</summary>
-    public decimal AmountCredit { get; set; }
-
-    /// <summary>Total recebido em cartão de débito (cai na conta/adquirente — não passa por depósito).</summary>
-    public decimal AmountDebit { get; set; }
-
-    /// <summary>Total recebido em PIX (cai na conta — não passa por depósito).</summary>
-    public decimal AmountPix { get; set; }
-
-    /// <summary>
-    /// Conta bancária onde cartão/PIX caíram, escolhida no fechamento (decisão PO: conta destino por
-    /// entrada). Âncora da conciliação. Nula quando a entrada foi só em espécie.
-    /// </summary>
-    public Guid? DestinationAccountId { get; set; }
 
     /// <summary>Segundo responsável que confere o fechamento (dupla conferência).</summary>
     public Guid? ConfirmedBy { get; set; }
