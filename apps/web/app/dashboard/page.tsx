@@ -85,7 +85,7 @@ export default function DashboardPage() {
     <div className="home-v2">
       <div className="home-hero rise">
         <div>
-          <h1>Olá, {firstName} 👋</h1>
+          <h1>Olá, {firstName} </h1>
         </div>
       </div>
 

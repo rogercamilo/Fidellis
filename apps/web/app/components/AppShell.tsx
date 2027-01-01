@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { bootstrapStatus, getFinanceSettings, type BootstrapStatus, type LoginResult } from '../lib/api';
+import { UtilityCluster } from './UtilityCluster';
 
 // Conjuntos de papéis (D-03). Menu filtrado pelo papel; a trava de escrita real fica no back.
 const OPERATORS = ['admin', 'coordinator'];                                              // lançam
@@ -122,9 +123,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <span className="shell-sep" aria-hidden>›</span>
         <span className="shell-title">{current} <span aria-hidden>⌄</span></span>
         <div className="shellbar-search" aria-hidden>
-          <span>⌕</span> Buscar aplicativos, contas, doadores…
+          <span>⌕</span> Buscar aplicativos, contas, doadores… <kbd className="search-kbd">Ctrl K</kbd>
         </div>
         <div className="shellbar-right">
+          <UtilityCluster />
           {session?.activeTenant && (
             <span className="tenant-chip"><span className="dot ok" /> {session.activeTenant}</span>
           )}
