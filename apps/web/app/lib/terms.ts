@@ -26,6 +26,8 @@ export const TERMS = {
   conciliacao: { label: 'Conciliação', hint: 'Conferir o que você registrou com o extrato do banco, para ter certeza de que o dinheiro realmente caiu na conta.' },
   imune: { label: 'Receita imune', hint: 'O que a comunidade recebe como contribuição (dízimo, oferta, doação, coleta) é imune — a reforma tributária não cobra imposto sobre isso.' },
   tributavel: { label: 'Receita tributável', hint: 'Receita de atividade econômica (venda, serviço, ingresso, aluguel). A imunidade não alcança esse tipo de receita — ela entra no regime geral (IBS/CBS).' },
+  atividadeEconomica: { label: 'Atividade econômica', hint: 'Quando a comunidade vende produtos, presta serviços ou aluga algo — há contrapartida, diferente da contribuição. Essa receita é tributável; a contribuição (dízimo/oferta/doação) não.' },
+  ibsCbs: { label: 'IBS / CBS', hint: 'Os novos impostos da reforma sobre o consumo: IBS (estados/municípios) e CBS (federal), que substituem ICMS, ISS, PIS e Cofins. Não incidem sobre a contribuição imune da comunidade.' },
 } as const;
 
 export type TermKey = keyof typeof TERMS;

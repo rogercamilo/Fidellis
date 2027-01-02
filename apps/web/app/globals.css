@@ -264,7 +264,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .util-item .util-soon {
   margin-left: auto; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.03em;
   text-transform: uppercase; padding: 1px 7px; border-radius: 999px;
-  background: var(--color-primary-soft); color: var(--color-primary);
+  background: var(--color-primary-soft); color: var(--color-primary-text);
 }
 .util-sep { height: 1px; margin: 6px 4px; background: var(--color-border); }
 .search-kbd {
@@ -1183,6 +1183,19 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 .btn-danger:hover { filter: brightness(0.94); }
 .btn-ghost.cx-danger { color: var(--color-danger); }
 .btn-ghost.cx-danger:hover { background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
+
+/* ---------- RT-06: explicador da Reforma Tributária ---------- */
+.rt-hero { display: flex; gap: 0.9rem; align-items: flex-start; background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent); border-radius: 14px; padding: 1.1rem 1.25rem; }
+.rt-hero-ico { flex: 0 0 auto; color: var(--color-primary); display: inline-flex; margin-top: 2px; }
+.rt-hero-lead { margin: 0; color: var(--h-ink); line-height: 1.55; max-width: 72ch; }
+.rt-col-title { margin: 0 0 0.7rem; font-size: 0.95rem; color: var(--h-ink); }
+.rt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.rt-list li { position: relative; padding-left: 1.7rem; color: var(--h-ink); line-height: 1.5; font-size: 0.92rem; }
+.rt-ok { position: absolute; left: 0; top: 1px; color: var(--color-success); display: inline-flex; }
+.rt-dot { position: absolute; left: 4px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning); }
+.rt-note { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0; padding: 0.9rem 1rem; color: var(--h-ink); line-height: 1.5; }
+.rt-note-ico { flex: 0 0 auto; color: var(--color-primary); display: inline-flex; margin-top: 1px; }
+.rt-sign { margin: 1rem 0 0; padding: 0.9rem 1.1rem; border-left: 3px solid var(--color-primary); background: color-mix(in srgb, var(--color-primary) 5%, transparent); border-radius: 0 10px 10px 0; color: var(--h-ink); line-height: 1.55; }
 
 /* ---------- Print ---------- */
 @media print { .no-print { display: none !important; } body { background: #fff; } }

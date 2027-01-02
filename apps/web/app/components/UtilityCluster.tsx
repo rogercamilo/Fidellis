@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import {
+  IconBell, IconBook, IconDocument, IconMail, IconMoon, IconScale, IconSearch, IconShield, IconSparkle, IconSun,
+} from './icons';
 
 export type UtilNotice = { id: string; title: string; body: string; href?: string };
 
@@ -57,7 +60,7 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
           aria-pressed={theme === 'light'}
           onClick={() => applyTheme('light')}
         >
-          ☀
+          <IconSun size={16} aria-hidden />
         </button>
         <button
           type="button"
@@ -66,7 +69,7 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
           aria-pressed={theme === 'dark'}
           onClick={() => applyTheme('dark')}
         >
-          ☾
+          <IconMoon size={16} aria-hidden />
         </button>
       </div>
 
@@ -94,11 +97,14 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
                 window.dispatchEvent(new CustomEvent('fidellis:open-mira'));
               }}
             >
-              <span className="util-ico" aria-hidden>✨</span> Falar com a Mira
+              <span className="util-ico" aria-hidden><IconSparkle size={16} /></span> Falar com a Mira
               <span className="util-soon">em breve</span>
             </button>
+            <Link className="util-item" role="menuitem" href="/dashboard/ajuda/reforma-tributaria" onClick={() => setOpen(null)}>
+              <span className="util-ico" aria-hidden><IconScale size={16} /></span> Entenda a Reforma Tributária
+            </Link>
             <Link className="util-item" role="menuitem" href="/ajuda/manual" onClick={() => setOpen(null)}>
-              <span className="util-ico" aria-hidden>📖</span> Manual de uso
+              <span className="util-ico" aria-hidden><IconBook size={16} /></span> Manual de uso
             </Link>
             <button
               type="button"
@@ -109,18 +115,18 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
                 window.dispatchEvent(new CustomEvent('fidellis:open-search'));
               }}
             >
-              <span className="util-ico" aria-hidden>🔍</span> Buscar na plataforma
+              <span className="util-ico" aria-hidden><IconSearch size={16} /></span> Buscar na plataforma
               <kbd>Ctrl K</kbd>
             </button>
             <a className="util-item" role="menuitem" href="mailto:suporte@fidellis.com.br" onClick={() => setOpen(null)}>
-              <span className="util-ico" aria-hidden>✉️</span> Falar com o suporte
+              <span className="util-ico" aria-hidden><IconMail size={16} /></span> Falar com o suporte
             </a>
             <div className="util-sep" />
             <Link className="util-item" role="menuitem" href="/termos" onClick={() => setOpen(null)}>
-              <span className="util-ico" aria-hidden>📄</span> Termos de uso
+              <span className="util-ico" aria-hidden><IconDocument size={16} /></span> Termos de uso
             </Link>
             <Link className="util-item" role="menuitem" href="/privacidade" onClick={() => setOpen(null)}>
-              <span className="util-ico" aria-hidden>🛡️</span> Política de privacidade
+              <span className="util-ico" aria-hidden><IconShield size={16} /></span> Política de privacidade
             </Link>
           </div>
         )}
@@ -135,7 +141,7 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
           aria-expanded={open === 'notif'}
           onClick={() => setOpen(open === 'notif' ? null : 'notif')}
         >
-          🔔
+          <IconBell size={17} aria-hidden />
           {notifications.length > 0 && <span className="util-badge" aria-hidden>{notifications.length}</span>}
         </button>
         {open === 'notif' && (
@@ -143,7 +149,7 @@ export function UtilityCluster({ notifications = [] }: { notifications?: UtilNot
             <div className="util-pop-head">Notificações</div>
             {notifications.length === 0 ? (
               <div className="util-empty">
-                <span className="util-empty-ico" aria-hidden>🔕</span>
+                <span className="util-empty-ico" aria-hidden><IconBell size={22} /></span>
                 <span>Sem notificações pendentes</span>
               </div>
             ) : (

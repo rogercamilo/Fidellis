@@ -293,6 +293,20 @@ gesto real da Ivina (ela conta o que está na mão, por forma de recebimento).
   **`rootTabIndex={-1}`** ao `<Pie>`/série (remove o `<g tabindex=0>`). Sem isso, `aria-hidden-focus` reprova.
 - Verifique com axe nos 2 temas (o gate não "sente" o chart parado — é preciso rodar).
 
+## V. Composição de PROSA: marcador posicionado + texto fluindo; par vira painel full-width
+
+**Lição (RT-06, explicador da reforma, jan/2027):** `check-composition` reprovou painéis de **prosa** com
+DEAD-SPACE 51% mesmo renderizando bem. Causas: (1) `li { display:flex }` faz `strong`/`TermHint`/texto
+virarem **flex-items** lado a lado — o texto não flui e o elemento mais à direita para no meio; (2) prosa
+curta num painel de **meia-largura** não alcança a borda (o cheque mede o elemento folha mais à direita,
+não o texto corrido).
+
+**Padrão:**
+- Item de lista de prosa = **marcador posicionado** (`li { position:relative; padding-left }` + ícone/dot
+  `position:absolute; left:0`), nunca `display:flex` no `li` — assim o texto **flui e preenche** a largura.
+- Par conceitual ("o que muda × não muda") curto → **um painel de largura cheia com grade interna 2-col**,
+  não dois painéis de meia-largura (o lado direito alcança a borda; e o design fica melhor).
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).
