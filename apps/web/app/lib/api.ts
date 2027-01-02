@@ -615,12 +615,53 @@ export const rejectPayable = (t: string, id: string) => authSend<{ id: string; s
 export const payPayable = (t: string, id: string, body: { treasuryAccountId: string }) => authSend<{ id: string; status: string }>(t, 'POST', `/api/finance/payables/${id}/pay`, body, 'pagar');
 export const listApprovalTiers = (t: string) => authGet<ApprovalTier[]>(t, '/api/finance/approval-tiers', 'faixas de alçada');
 
-// ---- Caixa físico ----
+// ---- Caixa físico → Entradas ----
 
-export interface CashSession { id: string; accountId: string; eventLabel: string | null; status: string; countedAmount: number | null; openedBy: string; confirmedBy: string | null; closedAt: string | null; depositedMovementId: string | null }
+/** Origem estruturada da entrada (Camada 1): coleta/evento/retiro/campanha/outro. */
+export type OriginType = 'collection' | 'event' | 'retreat' | 'campaign' | 'other';
+export const ORIGIN_TYPES: { value: OriginType; label: string }[] = [
+  { value: 'collection', label: 'Coleta' },
+  { value: 'event', label: 'Evento' },
+  { value: 'retreat', label: 'Retiro' },
+  { value: 'campaign', label: 'Campanha' },
+  { value: 'other', label: 'Outro' },
+];
+
+/** Forma de recebimento (Camada 2). Só a espécie passa pelo depósito; cartão/PIX caem em conta. */
+export type PaymentMethod = 'cash' | 'credit_card' | 'debit_card' | 'pix';
+export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: 'cash', label: 'Espécie' },
+  { value: 'credit_card', label: 'Cartão de crédito' },
+  { value: 'debit_card', label: 'Cartão de débito' },
+  { value: 'pix', label: 'PIX' },
+];
+
+/** Estado do depósito em 2 fases (Camada 1): sem depósito → em trânsito → confirmado no banco. */
+export type DepositStatus = 'none' | 'in_transit' | 'confirmed';
+
+export interface CashSession {
+  id: string; accountId: string; eventLabel: string | null;
+  originType: OriginType; originOccurredAt: string | null;
+  status: string; countedAmount: number | null;
+  amountCredit: number; amountDebit: number; amountPix: number; destinationAccountId: string | null;
+  openedBy: string; openedAt: string; confirmedBy: string | null; closedAt: string | null;
+  depositedMovementId: string | null; depositStatus: DepositStatus;
+  depositedBy: string | null; depositedAt: string | null;
+  depositConfirmedBy: string | null; depositConfirmedAt: string | null;
+}
 
 export const listCashSessions = (t: string, status?: string) => authGet<CashSession[]>(t, `/api/finance/cash-sessions${status ? `?status=${status}` : ''}`, 'sessões de caixa');
-export const openCashSession = (t: string, body: { accountId: string; eventLabel?: string }) => authSend<CashSession>(t, 'POST', '/api/finance/cash-sessions/open', body, 'abrir caixa');
+export const openCashSession = (t: string, body: { accountId: string; eventLabel?: string; originType?: OriginType; originOccurredAt?: string }) => authSend<CashSession>(t, 'POST', '/api/finance/cash-sessions/open', body, 'abrir caixa');
+/** Edita a identificação/origem de uma entrada ainda não contada. */
+export const updateCashSession = (t: string, id: string, body: { eventLabel?: string; originType?: OriginType; originOccurredAt?: string }) => authSend<CashSession>(t, 'PATCH', `/api/finance/cash-sessions/${id}`, body, 'editar entrada');
+/** Exclui uma entrada ainda não contada (retorna 204). */
+export async function deleteCashSession(t: string, id: string): Promise<void> {
+  const res = await fetch(`${BFF_URL}/api/finance/cash-sessions/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${t}` } });
+  if (!res.ok) {
+    const b = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(b.error ?? `Falha em excluir entrada (${res.status}).`);
+  }
+}
 
 // ---- Lançamento manual de entrada (recebimento fora do PSP — D-05) ----
 
@@ -631,8 +672,8 @@ export const createManualEntry = (
   body: { treasuryAccountId: string; amount: number; entryType?: EntryType; donorName?: string; donorEmail?: string; donorDocument?: string; costCenterId?: string; projectId?: string; fundId?: string; occurredAt?: string },
 ) => authSend<ManualEntry>(t, 'POST', '/api/finance/entries', body, 'lançar entrada');
 
-/** Linha discriminada da coleta de caixa (D-06): tipo + valor (+ dimensões opcionais). */
-export interface CashLine { entryType: EntryType; amount: number; costCenterId?: string; projectId?: string; fundId?: string }
+/** Linha discriminada da coleta de caixa (D-06): forma + tipo + valor (+ dimensões opcionais). */
+export interface CashLine { entryType: EntryType; amount: number; method?: PaymentMethod; costCenterId?: string; projectId?: string; fundId?: string }
 
 // ---- Campanhas (D-08) ----
 
@@ -663,8 +704,12 @@ export async function publicCampaign(tenant: string, slug: string): Promise<Camp
   if (!res.ok) throw new Error('Campanha não encontrada.');
   return res.json() as Promise<CampaignProgress>;
 }
-export const closeCashSession = (t: string, id: string, body: { countedAmount: number; lines?: CashLine[] }) => authSend<CashSession>(t, 'POST', `/api/finance/cash-sessions/${id}/close`, body, 'fechar caixa');
-export const depositCashSession = (t: string, id: string, body: { bankAccountId: string }) => authSend<{ id: string; depositedMovementId: string | null }>(t, 'POST', `/api/finance/cash-sessions/${id}/deposit`, body, 'depositar');
+/** Fecha a entrada: conferido = total em espécie; `destinationAccountId` = conta onde cartão/PIX caíram. */
+export const closeCashSession = (t: string, id: string, body: { countedAmount: number; lines?: CashLine[]; destinationAccountId?: string }) => authSend<CashSession>(t, 'POST', `/api/finance/cash-sessions/${id}/close`, body, 'fechar caixa');
+/** Depósito fase 1: registra a espécie a caminho do banco (em trânsito, aguardando confirmação). */
+export const depositCashSession = (t: string, id: string, body: { bankAccountId: string }) => authSend<CashSession>(t, 'POST', `/api/finance/cash-sessions/${id}/deposit`, body, 'registrar depósito');
+/** Depósito fase 2: confirma a efetivação no extrato (conciliação manual). */
+export const confirmDepositCashSession = (t: string, id: string) => authSend<CashSession>(t, 'POST', `/api/finance/cash-sessions/${id}/confirm-deposit`, {}, 'confirmar depósito');
 
 // ---- Fechamento de período ----
 
@@ -807,6 +852,16 @@ export interface ReportSegregated { year: number; free: ResultBlock; restricted:
 export interface ReportDmpl { year: number; openingEquity: number; surplus: number; closingEquity: number; freeSurplus: number; restrictedSurplus: number }
 export interface ReportCashFlow { year: number; openingCash: number; inflows: number; outflows: number; netCash: number; closingCash: number }
 
+// RT-01 — segregação da receita por natureza tributária (imune × tributável / atividade econômica).
+export type TaxNature = 'immune' | 'taxable';
+export const TAX_NATURES: { value: TaxNature; label: string }[] = [
+  { value: 'immune', label: 'Imune' },
+  { value: 'taxable', label: 'Tributável' },
+];
+export const taxNatureLabel = (v: string) => TAX_NATURES.find((t) => t.value === v)?.label ?? v;
+export interface TaxNatureBlock { total: number; count: number }
+export interface ReportTaxNature { year: number; immune: TaxNatureBlock; taxable: TaxNatureBlock; total: number }
+
 const reportQuery = (year: number, organizationId?: string) =>
   `year=${year}${organizationId ? `&organizationId=${organizationId}` : ''}`;
 
@@ -820,6 +875,11 @@ export const reportDmpl = (t: string, year: number, org?: string) =>
   authGet<ReportDmpl>(t, `/api/finance/reports/dmpl?${reportQuery(year, org)}`, 'DMPL');
 export const reportCashFlow = (t: string, year: number, org?: string) =>
   authGet<ReportCashFlow>(t, `/api/finance/reports/cashflow?${reportQuery(year, org)}`, 'DFC');
+export const reportTaxNature = (t: string, year: number, org?: string) =>
+  authGet<ReportTaxNature>(t, `/api/finance/reports/tax-nature-summary?${reportQuery(year, org)}`, 'segregação tributária');
+/** RT-01: reclassifica a natureza tributária de uma entrada (imune × tributável). */
+export const setEntryTaxNature = (t: string, id: string, taxNature: TaxNature) =>
+  authSend<{ id: string; taxNature: TaxNature }>(t, 'PATCH', `/api/finance/entries/${id}/tax-nature`, { taxNature }, 'reclassificar');
 
 // ---- Snapshots / assinatura das demonstrações (DT-10) ----
 

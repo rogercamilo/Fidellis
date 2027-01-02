@@ -164,7 +164,7 @@ export default function PagarPage() {
           actions={canWrite ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem' }}>
               <span className="muted">Pagar de:</span>
-              <select value={payFrom} onChange={(e) => setPayFrom(e.target.value)}>
+              <select aria-label="Pagar de qual conta" value={payFrom} onChange={(e) => setPayFrom(e.target.value)}>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </span>

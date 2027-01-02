@@ -107,6 +107,166 @@ export function IconClose(props: IconProps) {
   );
 }
 
+/** Cobrança — etiqueta de preço (gerar uma cobrança/charge). */
+export function IconBilling(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 11.5 11.5 3H20a1 1 0 0 1 1 1v8.5L12.5 21a1.5 1.5 0 0 1-2.1 0l-7.3-7.3a1.5 1.5 0 0 1 0-2.2z" />
+      <circle cx="16.3" cy="7.7" r="1.2" />
+    </svg>
+  );
+}
+
+/** Contas a receber — bandeja com seta para dentro (entra). */
+export function IconReceivable(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      <path d="M12 4v9" />
+      <path d="m8 9 4 4 4-4" />
+    </svg>
+  );
+}
+
+/** Contas a pagar — bandeja com seta para fora (sai). */
+export function IconPayable(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      <path d="M12 13V4" />
+      <path d="m8 8 4-4 4 4" />
+    </svg>
+  );
+}
+
+/** Tesouraria — carteira (contas e saldos). */
+export function IconWallet(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M3 10h18" />
+      <circle cx="16.5" cy="14" r="1.2" />
+    </svg>
+  );
+}
+
+/** Conciliação — duas setas opostas (conferir/trocar). */
+export function IconReconcile(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 8h13" />
+      <path d="m14 5 3 3-3 3" />
+      <path d="M20 16H7" />
+      <path d="m10 13-3 3 3 3" />
+    </svg>
+  );
+}
+
+/** Orçamento — gráfico de barras (previsto × realizado). */
+export function IconBudget(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 21h18" />
+      <rect x="6" y="13" width="3.2" height="6" rx="0.6" />
+      <rect x="10.4" y="8" width="3.2" height="11" rx="0.6" />
+      <rect x="14.8" y="15" width="3.2" height="4" rx="0.6" />
+    </svg>
+  );
+}
+
+/** Balancete & razão — caderno com linhas (lançamentos). */
+export function IconLedger(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </svg>
+  );
+}
+
+/** Demonstrações — documento com barras (relatório do resultado/patrimônio). */
+export function IconStatements(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 16v-3M12 16v-6M16 16v-4" />
+    </svg>
+  );
+}
+
+/** Doadores — duas pessoas (CRM/relacionamento). */
+export function IconPeople(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <path d="M16 5.5a3 3 0 0 1 0 5.5" />
+      <path d="M17 13.5a5.5 5.5 0 0 1 3.5 5.1" />
+    </svg>
+  );
+}
+
+/** Relatórios — gráfico de pizza/rosca (dashboards). */
+export function IconChartPie(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 12V3M12 12l7.8 4.5" />
+    </svg>
+  );
+}
+
+/** Auditoria — escudo com check (trilha e proteção de dados). */
+export function IconShield(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z" />
+      <path d="m9 12 2 2 4-4.5" />
+    </svg>
+  );
+}
+
+/** Configurações — engrenagem. */
+export function IconGear(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" />
+    </svg>
+  );
+}
+
+/** Registrar/adicionar — mais dentro de um círculo. */
+export function IconPlusCircle(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  );
+}
+
+/** Recibo — comprovante com borda serrilhada. */
+export function IconReceipt(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 3h14v18l-2.3-1.4L14.3 21 12 19.6 9.7 21l-2.4-1.4L5 21z" />
+      <path d="M9 8h6M9 12h6" />
+    </svg>
+  );
+}
+
+/** Megafone — pedir/anunciar uma contribuição. */
+export function IconMegaphone(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 10v4h3l6 4V6L7 10z" />
+      <path d="M16 9.2a4 4 0 0 1 0 5.6" />
+      <path d="M7 14v3a2 2 0 0 0 4 0v-1" />
+    </svg>
+  );
+}
+
 /**
  * Sparkline — minigráfico de linha (90 dias de projeção). Decorativo:
  * `aria-hidden` sempre (a informação textual vive no número + frase + tabela).

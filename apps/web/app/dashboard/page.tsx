@@ -1,8 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { GuidedTour } from '../components/Fiori';
+import {
+  IconBilling, IconBudget, IconChartPie, IconGear, IconLedger, IconMegaphone, IconPayable, IconPeople,
+  IconPlusCircle, IconReceipt, IconReceivable, IconReconcile, IconShield, IconStatements, IconWallet,
+} from '../components/icons';
 import {
   listMyOrganizations, listReceipts, reportingOverview,
   type LoginResult, type Organization, type ReceiptSummary, type ReportingOverview,
@@ -12,18 +16,18 @@ const brl = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2,
 
 /** Aplicativos por módulo — cartões do launchpad. `mod` dá o acento de cor por módulo; `sub` em
  *  linguagem clara (pedagogia). Ícone é um glifo simples (placeholder do icon set). */
-const APPS: { label: string; blurb: string; mod: string; items: { href: string; title: string; sub: string; ico: string }[] }[] = [
+const APPS: { label: string; blurb: string; mod: string; items: { href: string; title: string; sub: string; ico: ReactNode }[] }[] = [
   {
     label: 'Financeiro',
     blurb: 'Entradas, saídas e o dinheiro no caixa.',
     mod: 'mod-fin',
     items: [
-      { href: '/dashboard/cobranca', title: 'Cobrança', sub: 'Gerar cobranças e doações', ico: '↗' },
-      { href: '/dashboard/receber', title: 'Contas a receber', sub: 'Promessas e recebíveis', ico: '⇊' },
-      { href: '/dashboard/pagar', title: 'Contas a pagar', sub: 'Títulos e aprovações', ico: '⇈' },
-      { href: '/dashboard/tesouraria', title: 'Tesouraria', sub: 'Contas, saldos e fluxo', ico: '≋' },
-      { href: '/dashboard/conciliacao', title: 'Conciliação', sub: 'Extratos bancários', ico: '⇄' },
-      { href: '/dashboard/orcamento', title: 'Orçamento', sub: 'Previsto × realizado', ico: '▤' },
+      { href: '/dashboard/cobranca', title: 'Cobrança', sub: 'Gerar cobranças e doações', ico: <IconBilling size={24} /> },
+      { href: '/dashboard/receber', title: 'Contas a receber', sub: 'Promessas e recebíveis', ico: <IconReceivable size={24} /> },
+      { href: '/dashboard/pagar', title: 'Contas a pagar', sub: 'Títulos e aprovações', ico: <IconPayable size={24} /> },
+      { href: '/dashboard/tesouraria', title: 'Tesouraria', sub: 'Contas, saldos e fluxo', ico: <IconWallet size={24} /> },
+      { href: '/dashboard/conciliacao', title: 'Conciliação', sub: 'Extratos bancários', ico: <IconReconcile size={24} /> },
+      { href: '/dashboard/orcamento', title: 'Orçamento', sub: 'Previsto × realizado', ico: <IconBudget size={24} /> },
     ],
   },
   {
@@ -31,8 +35,8 @@ const APPS: { label: string; blurb: string; mod: string; items: { href: string; 
     blurb: 'Os registros e as demonstrações que o contador assina.',
     mod: 'mod-con',
     items: [
-      { href: '/dashboard/contabilidade', title: 'Balancete & razão', sub: 'Contas e lançamentos', ico: '≡' },
-      { href: '/dashboard/demonstracoes', title: 'Demonstrações', sub: 'Relatórios do resultado e do patrimônio (DRE, Balanço, DFC, DMPL)', ico: '▦' },
+      { href: '/dashboard/contabilidade', title: 'Balancete & razão', sub: 'Contas e lançamentos', ico: <IconLedger size={24} /> },
+      { href: '/dashboard/demonstracoes', title: 'Demonstrações', sub: 'Relatórios do resultado e do patrimônio (DRE, Balanço, DFC, DMPL)', ico: <IconStatements size={24} /> },
     ],
   },
   {
@@ -40,20 +44,20 @@ const APPS: { label: string; blurb: string; mod: string; items: { href: string; 
     blurb: 'Pessoas, relatórios e as configurações da instituição.',
     mod: 'mod-ges',
     items: [
-      { href: '/dashboard/doadores', title: 'Doadores', sub: 'CRM e relacionamento', ico: '☺' },
-      { href: '/dashboard/relatorios', title: 'Relatórios', sub: 'Dashboards da rede', ico: '◔' },
-      { href: '/dashboard/auditoria', title: 'Auditoria', sub: 'Histórico de quem fez o quê e proteção de dados (trilha e LGPD)', ico: '❖' },
-      { href: '/dashboard/configuracoes', title: 'Configurações', sub: 'Organização e equipe', ico: '⚙' },
+      { href: '/dashboard/doadores', title: 'Doadores', sub: 'CRM e relacionamento', ico: <IconPeople size={24} /> },
+      { href: '/dashboard/relatorios', title: 'Relatórios', sub: 'Dashboards da rede', ico: <IconChartPie size={24} /> },
+      { href: '/dashboard/auditoria', title: 'Auditoria', sub: 'Histórico de quem fez o quê e proteção de dados (trilha e LGPD)', ico: <IconShield size={24} /> },
+      { href: '/dashboard/configuracoes', title: 'Configurações', sub: 'Organização e equipe', ico: <IconGear size={24} /> },
     ],
   },
 ];
 
 /** "Por onde começar" — a jornada real de quem abre o caixa: registrar o que entrou → ver de quem veio
  *  → entregar o comprovante. Verbos (o que fazer), não substantivos (onde mora). */
-const START = [
-  { href: '/dashboard/caixa', mod: 'mod-fin', ico: '➕', num: '1', title: 'Registrar uma entrada', sub: 'Lance uma oferta, dízimo ou doação que já chegou.' },
-  { href: '/dashboard/doadores', mod: 'mod-ges', ico: '👥', num: '2', title: 'Ver quem doou', sub: 'As pessoas que já contribuíram com a sua comunidade.' },
-  { href: '/dashboard/recibos', mod: 'mod-con', ico: '🧾', num: '3', title: 'Emitir um recibo', sub: 'Gere o comprovante de quem contribuiu.' },
+const START: { href: string; mod: string; ico: ReactNode; num: string; title: string; sub: string }[] = [
+  { href: '/dashboard/caixa', mod: 'mod-fin', ico: <IconPlusCircle size={26} />, num: '1', title: 'Registrar uma entrada', sub: 'Lance uma oferta, dízimo ou doação que já chegou.' },
+  { href: '/dashboard/doadores', mod: 'mod-ges', ico: <IconPeople size={26} />, num: '2', title: 'Ver quem doou', sub: 'As pessoas que já contribuíram com a sua comunidade.' },
+  { href: '/dashboard/recibos', mod: 'mod-con', ico: <IconReceipt size={26} />, num: '3', title: 'Emitir um recibo', sub: 'Gere o comprovante de quem contribuiu.' },
 ];
 
 export default function DashboardPage() {
@@ -106,7 +110,7 @@ export default function DashboardPage() {
           ))}
         </div>
         <Link className="start-wide" href="/dashboard/cobranca">
-          <span className="w-ico" aria-hidden>📣</span>
+          <span className="w-ico" aria-hidden><IconMegaphone size={20} /></span>
           <span><span className="w-title">Pedir uma contribuição</span> <span className="w-sub">— crie uma cobrança ou uma campanha de doação.</span></span>
           <span className="w-arrow" aria-hidden>→</span>
         </Link>

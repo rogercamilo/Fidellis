@@ -23,6 +23,9 @@ export const TERMS = {
   comprometido: { label: 'Valor comprometido', hint: 'A parte do saldo que já tem destino certo: contas a pagar em aberto ou aprovadas que ainda vão sair.' },
   disponivelLivre: { label: 'Disponível para usar', hint: 'O que sobra do saldo depois de reservar as contas a pagar já previstas — o dinheiro que você pode movimentar sem deixar um pagamento a descoberto.' },
   conferenciaDois: { label: 'Conferida por duas pessoas', hint: 'Uma pessoa conta o dinheiro e outra confere. Isso dá transparência e protege quem cuida do caixa — ninguém fica sozinho com a responsabilidade.' },
+  conciliacao: { label: 'Conciliação', hint: 'Conferir o que você registrou com o extrato do banco, para ter certeza de que o dinheiro realmente caiu na conta.' },
+  imune: { label: 'Receita imune', hint: 'O que a comunidade recebe como contribuição (dízimo, oferta, doação, coleta) é imune — a reforma tributária não cobra imposto sobre isso.' },
+  tributavel: { label: 'Receita tributável', hint: 'Receita de atividade econômica (venda, serviço, ingresso, aluguel). A imunidade não alcança esse tipo de receita — ela entra no regime geral (IBS/CBS).' },
 } as const;
 
 export type TermKey = keyof typeof TERMS;

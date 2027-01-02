@@ -179,7 +179,7 @@ export default function ConfiguracoesPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem' }}>
             <input placeholder="Código" style={{ width: 90 }} value={fCode} onChange={(e) => setFCode(e.target.value)} />
             <input placeholder="Nome" style={{ flex: 1 }} value={fName} onChange={(e) => setFName(e.target.value)} />
-            <select value={fRestriction} onChange={(e) => setFRestriction(e.target.value)}>
+            <select aria-label="Restrição do fundo" value={fRestriction} onChange={(e) => setFRestriction(e.target.value)}>
               <option value="free">Livre</option>
               <option value="restricted">Restrito</option>
             </select>
@@ -201,7 +201,7 @@ export default function ConfiguracoesPage() {
 
         <Panel title="Rubricas (receita/despesa)" flush>
           <div style={{ display: 'flex', gap: '0.5rem', padding: '0.75rem 1rem' }}>
-            <select value={catKind} onChange={(e) => setCatKind(e.target.value)}>
+            <select aria-label="Tipo da rubrica" value={catKind} onChange={(e) => setCatKind(e.target.value)}>
               <option value="expense">Despesa</option>
               <option value="revenue">Receita</option>
             </select>
@@ -257,7 +257,7 @@ export default function ConfiguracoesPage() {
                     <td>{m.displayName || '—'}</td>
                     <td className="muted">{m.email}</td>
                     <td>
-                      <select value={m.role} onChange={(e) => changeRole(m.userId, e.target.value)}>
+                      <select aria-label="Papel do membro" value={m.role} onChange={(e) => changeRole(m.userId, e.target.value)}>
                         {roles.map((r) => <option key={r} value={r}>{roleLabelWith(roleLabels, r)}</option>)}
                       </select>
                     </td>

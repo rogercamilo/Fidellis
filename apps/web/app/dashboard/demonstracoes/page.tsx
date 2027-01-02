@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '../../components/Fiori';
 import { Panel } from '../../components/Panel';
 import { TermHint } from '../../components/TermHint';
+import { IconCheck, IconWarning } from '../../components/icons';
 import {
   approveSnapshot, exportLedgerCsv, exportTrialBalanceCsv, generateSnapshot, listMyOrganizations,
-  listSnapshots, reportBalanceSheet, reportCashFlow, reportDmpl, reportIncome, reportSegregated,
+  listSnapshots, reportBalanceSheet, reportCashFlow, reportDmpl, reportIncome, reportSegregated, reportTaxNature,
   type LoginResult, type Organization, type ReportBalanceSheet, type ReportCashFlow, type ReportDmpl,
-  type ReportIncome, type ReportSegregated, type SnapshotSummary,
+  type ReportIncome, type ReportSegregated, type ReportTaxNature, type SnapshotSummary,
 } from '../../lib/api';
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -31,6 +32,7 @@ export default function DemonstracoesPage() {
   const [seg, setSeg] = useState<ReportSegregated | null>(null);
   const [dmpl, setDmpl] = useState<ReportDmpl | null>(null);
   const [cashflow, setCashflow] = useState<ReportCashFlow | null>(null);
+  const [taxNat, setTaxNat] = useState<ReportTaxNature | null>(null);
   const [snapshots, setSnapshots] = useState<SnapshotSummary[]>([]);
 
   const [error, setError] = useState<string | null>(null);
@@ -40,15 +42,16 @@ export default function DemonstracoesPage() {
     setError(null);
     try {
       const orgArg = o || undefined;
-      const [inc, bal, sg, dm, cf, snaps] = await Promise.all([
+      const [inc, bal, sg, dm, cf, tn, snaps] = await Promise.all([
         reportIncome(t, y, orgArg),
         reportBalanceSheet(t, y, orgArg),
         reportSegregated(t, y, orgArg),
         reportDmpl(t, y, orgArg),
         reportCashFlow(t, y, orgArg),
+        reportTaxNature(t, y, orgArg),
         listSnapshots(t, y),
       ]);
-      setIncome(inc); setBalance(bal); setSeg(sg); setDmpl(dm); setCashflow(cf); setSnapshots(snaps);
+      setIncome(inc); setBalance(bal); setSeg(sg); setDmpl(dm); setCashflow(cf); setTaxNat(tn); setSnapshots(snaps);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao carregar demonstrações.');
     }
@@ -101,14 +104,14 @@ export default function DemonstracoesPage() {
   // Veredito de saúde (camada 1): lidera com a frase humana, mantém o termo do ofício com "?".
   const surplus = income?.surplus ?? 0;
   const closing = cashflow?.closingCash ?? 0;
-  let verdict: { cls: string; ico: string; title: string; body: ReactNode };
+  let verdict: { cls: string; ico: ReactNode; title: string; body: ReactNode };
   if (!income) {
     verdict = { cls: 'flat', ico: '•', title: `Ainda sem dados de ${year}`, body: 'Assim que houver lançamentos, o resumo de saúde da sua comunidade aparece aqui.' };
   } else if (surplus > 0) {
-    verdict = { cls: '', ico: '✓', title: `Comunidade equilibrada em ${year}`,
+    verdict = { cls: '', ico: <IconCheck size={22} />, title: `Comunidade equilibrada em ${year}`,
       body: <>Neste ano, entrou mais do que saiu — sua comunidade fechou no azul (<strong>superávit</strong><TermHint term="superavit" /> de {brl(surplus)}). O caixa terminou o ano em {brl(closing)}.</> };
   } else if (surplus < 0) {
-    verdict = { cls: 'warn', ico: '!', title: `Atenção ao equilíbrio em ${year}`,
+    verdict = { cls: 'warn', ico: <IconWarning size={22} />, title: `Atenção ao equilíbrio em ${year}`,
       body: <>Neste ano, saiu mais do que entrou — foi preciso usar reservas (<strong>déficit</strong><TermHint term="deficit" /> de {brl(Math.abs(surplus))}). Vale revisar as despesas com o conselho.</> };
   } else {
     verdict = { cls: 'flat', ico: '=', title: `Contas no zero em ${year}`, body: 'O que entrou e o que saiu se igualaram neste exercício.' };
@@ -239,16 +242,51 @@ export default function DemonstracoesPage() {
               {/* Segregação como bloco próprio — conceito central do 3º setor */}
               <div className="fund-block">
                 <div className="fund-item">
-                  <div className="f-k">🟢 Recursos livres<TermHint term="livres" /></div>
+                  <div className="f-k">Recursos livres<TermHint term="livres" /></div>
                   <div className="f-v">{brl(seg.free.surplus)}</div>
                 </div>
                 <div className="fund-item">
-                  <div className="f-k">🔒 Recursos restritos<TermHint term="restritos" /></div>
+                  <div className="f-k">Recursos restritos<TermHint term="restritos" /></div>
                   <div className="f-v">{brl(seg.restricted.surplus)}</div>
                 </div>
               </div>
               <p className="muted" style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.84rem' }}>
                 Ex.: o dízimo é <strong>livre</strong> (você usa onde a comunidade precisar); o dinheiro de uma campanha da reforma é <strong>restrito</strong> (só pode ir para a reforma).
+              </p>
+            </>
+          )}
+        </Panel>
+      </div>
+
+      {/* Segregação tributária (RT-01 — Reforma Tributária): evidencia a imunidade */}
+      <div className="rise rise-4" style={{ marginTop: '1rem' }}>
+        <Panel title={<>Receita por natureza tributária<TermHint term="imune" /></>} flush>
+          <div className="total-anchor">
+            <span className="ta-k">Receita total de {year}</span>
+            <span className="ta-v">{brl(taxNat?.total ?? 0)}</span>
+          </div>
+          {!taxNat ? <Loading /> : (
+            <>
+              <div className="fund-block">
+                <div className="fund-item">
+                  <div className="f-k">Imune<TermHint term="imune" /></div>
+                  <div className="f-v">{brl(taxNat.immune.total)}</div>
+                  <div className="muted" style={{ fontSize: '0.8rem' }}>
+                    {taxNat.total > 0 ? Math.round((taxNat.immune.total / taxNat.total) * 100) : 100}% · {taxNat.immune.count} {taxNat.immune.count === 1 ? 'entrada' : 'entradas'}
+                  </div>
+                </div>
+                <div className="fund-item">
+                  <div className="f-k">Tributável<TermHint term="tributavel" /></div>
+                  <div className="f-v">{brl(taxNat.taxable.total)}</div>
+                  <div className="muted" style={{ fontSize: '0.8rem' }}>
+                    {taxNat.total > 0 ? Math.round((taxNat.taxable.total / taxNat.total) * 100) : 0}% · {taxNat.taxable.count} {taxNat.taxable.count === 1 ? 'entrada' : 'entradas'}
+                  </div>
+                </div>
+              </div>
+              <p className="muted" style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.84rem' }}>
+                Sua comunidade segue <strong>imune</strong> no que recebe como contribuição (dízimo, oferta, doação, coleta) — a reforma
+                tributária (IBS/CBS) não cobra imposto sobre isso. Só a receita de <strong>atividade econômica</strong> (venda, serviço,
+                aluguel) é tributável. Esta separação é a prova da imunidade na hora de prestar contas.
               </p>
             </>
           )}

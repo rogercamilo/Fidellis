@@ -16,9 +16,10 @@
 
   --color-text: #1d2d3e;
   --color-text-muted: #556b82;
-  --color-text-faint: #8396a8;
+  --color-text-faint: #5f7285; /* ≥4.5:1 no fundo claro (AA); antes #8396a8 reprovava em texto pequeno (lição H) */
 
   --color-primary: #0070f2;       /* SAP blue */
+  --color-primary-text: #005fd6;  /* azul de TEXTO sobre fundo soft (≥4.5:1 AA); o #0070f2 reprovava */
   --color-primary-hover: #0064d9;
   --color-primary-active: #0058c4;
   --color-primary-soft: #ebf3ff;  /* seleção/estados */
@@ -80,9 +81,10 @@
 
   --color-text: #e6edf6;
   --color-text-muted: #9fb0c3;
-  --color-text-faint: #6f8198;
+  --color-text-faint: #8595ab; /* dark: ≥4.5:1 no fundo escuro (AA); antes #6f8198 reprovava (lição H) */
 
   --color-primary: #4d9bff;
+  --color-primary-text: #7bb4ff;  /* dark: azul de texto sobre soft escuro (AA) */
   --color-primary-hover: #68aaff;
   --color-primary-active: #3d8bf5;
   --color-primary-soft: #16263f;
@@ -319,7 +321,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   position: relative;
 }
 .side-link:hover { background: var(--color-surface-2); text-decoration: none; }
-.side-link.active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+.side-link.active { background: var(--color-primary-soft); color: var(--color-primary-text); font-weight: 600; }
 .side-link.active::before {
   content: "";
   position: absolute;
@@ -334,7 +336,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 
 .tenant-chip {
   display: inline-flex; align-items: center; gap: 0.4rem;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: var(--color-primary-soft);
   border: 1px solid rgba(0, 112, 242, 0.2);
   padding: 0.25rem 0.6rem;
@@ -614,6 +616,9 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 /* Valores contábeis com contraste AAA (verde/vermelho escurecidos) — nunca só cor: há sinal +/− */
 .val-pos { color: #1f6b4a; }
 .val-neg { color: #9e2b25; }
+/* Tema escuro: os tons escuros reprovam AA no fundo dark (lição H) — clarear para ≥4.5:1. */
+:root[data-theme="dark"] .val-pos { color: #46c88a; }
+:root[data-theme="dark"] .val-neg { color: #ff6b6b; }
 /* ============================================================
    Tesouraria — retrofit (herói de saldo, contas em cards, ações
    em 2 passos, projeção colapsada). Escopo .tes, herda .home-v2.
@@ -909,8 +914,8 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
   color: var(--color-text-muted); border-radius: 999px; padding: 0.28rem 0.7rem;
   font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
-.chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.chip.active { background: var(--color-primary-soft); color: var(--color-primary); border-color: var(--color-primary); }
+.chip:hover { border-color: var(--color-primary); color: var(--color-primary-text); }
+.chip.active { background: var(--color-primary-soft); color: var(--color-primary-text); border-color: var(--color-primary); font-weight: 600; }
 .filterbar .grow { margin-left: auto; }
 .filter-search { min-width: 220px; }
 
@@ -1136,6 +1141,48 @@ a.start-wide:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 112, 2
 
 /* Badge "info" (etapa intermediária: contada e conferida) */
 .badge.info { background: color-mix(in srgb, var(--color-primary) 14%, transparent); color: var(--h-ink); }
+
+/* ---------- Caixa — Camada 2/4: formas de recebimento, depósito 2 fases, trilha ---------- */
+.cx-deposits { display: flex; flex-direction: column; gap: 0.8rem; }
+.cx-pending.is-attention { background: color-mix(in srgb, var(--color-warning) 7%, transparent); border-color: color-mix(in srgb, var(--color-warning) 38%, transparent); }
+.cx-pending.is-attention .cx-pending-ico { color: var(--color-warning); }
+
+/* Pulso de atenção por GLOW (nunca opacidade — lição G): chama o olho sem perder contraste. */
+.cx-pulse { display: inline-flex; color: var(--color-warning); animation: cx-glow 1.8s ease-in-out infinite; }
+@keyframes cx-glow { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 3px var(--color-warning)); } }
+@media (prefers-reduced-motion: reduce) { .cx-pulse { animation: none; } }
+.cx-badge-attention { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+.cx-sec-title { margin: 1.2rem 0 0.5rem; font-size: 0.95rem; color: var(--h-ink); }
+.cx-sec-title:first-of-type { margin-top: 0; }
+.cx-forms { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+.cx-form-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.cx-form-row label { flex: 0 0 150px; font-weight: 600; color: var(--h-ink); font-size: 0.9rem; }
+.cx-total-break { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--h-muted); font-variant-numeric: tabular-nums; }
+
+/* Trilha de auditoria (drill-down) */
+.cx-trail-head { margin: 0 0 0.3rem; color: var(--h-ink); }
+.cx-trail-forms { margin: 0 0 0.9rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.cx-trail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cx-trail-item { display: flex; gap: 0.7rem; padding: 0 0 0.9rem; position: relative; }
+.cx-trail-item:not(:last-child)::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--h-line); }
+.cx-trail-mark { flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--h-line); background: var(--color-surface); color: var(--color-on-primary); z-index: 1; }
+.cx-trail-item.is-done .cx-trail-mark { background: var(--color-success); border-color: var(--color-success); }
+.cx-trail-item.is-current .cx-trail-mark { border-color: var(--color-primary); border-style: dashed; }
+.cx-trail-body { display: flex; flex-direction: column; gap: 0.1rem; }
+.cx-trail-label { font-weight: 600; color: var(--h-ink); }
+.cx-trail-item.is-pending .cx-trail-label { color: var(--h-muted); font-weight: 500; }
+.cx-trail-meta { font-size: 0.82rem; color: var(--h-muted); font-variant-numeric: tabular-nums; }
+.cx-trail-wait { font-style: italic; }
+
+/* Ações secundárias do herói (editar/excluir antes da contagem) */
+.cx-hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; flex: 0 0 auto; }
+.cx-hero-minor { display: flex; gap: 0.4rem; }
+/* Botão/variante de ação destrutiva */
+.btn-danger { background: var(--color-danger); color: #fff; border: 1px solid var(--color-danger); }
+.btn-danger:hover { filter: brightness(0.94); }
+.btn-ghost.cx-danger { color: var(--color-danger); }
+.btn-ghost.cx-danger:hover { background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
 
 /* ---------- Print ---------- */
 @media print { .no-print { display: none !important; } body { background: #fff; } }

@@ -63,6 +63,8 @@ const block = (revenues: number, expenses: number) => ({ revenues, expenses, sur
 const reportSegregated = { year: 2026, free: block(32000, 22000), restricted: block(16230.5, 9120), total: block(48230.5, 31120) };
 const reportDmpl = { year: 2026, openingEquity: 40000, surplus: 17110.5, closingEquity: 57110.5, freeSurplus: 10000, restrictedSurplus: 7110.5 };
 const reportCashFlow = { year: 2026, openingCash: 38000, inflows: 48230.5, outflows: 34120, netCash: 14110.5, closingCash: 52110.5 };
+// RT-01: a quase totalidade é contribuição imune; uma fração vem de bazar/venda (tributável).
+const reportTaxNature = { year: 2026, immune: { total: 46030.5, count: 142 }, taxable: { total: 2200, count: 6 }, total: 48230.5 };
 const snapshots = [
   { id: 's1', year: 2026, quarter: null, status: 'draft', hash: 'a1b2c3d4e5f6', generatedBy: 'Equipe Demo', approvedBy: null, approvedAt: null, createdAt: '2026-12-20T10:00:00Z' },
 ];
@@ -86,12 +88,55 @@ const treasuryCashflowData = () => {
 };
 
 // ---- Caixa (sessões) — estado em memória, para o demo ser funcional de ponta a ponta ----
+// NB: reflete o contrato de api.ts (origem + formas de recebimento + depósito 2 fases + trilha).
+// Só serve à RENDERIZAÇÃO do frontend; as regras reais vivem no core (ver lição R).
 type DemoCashSession = {
-  id: string; accountId: string; eventLabel: string | null; status: string;
-  countedAmount: number | null; openedBy: string; confirmedBy: string | null;
-  closedAt: string | null; depositedMovementId: string | null;
+  id: string; accountId: string; eventLabel: string | null;
+  originType: string; originOccurredAt: string | null;
+  status: string; countedAmount: number | null;
+  amountCredit: number; amountDebit: number; amountPix: number; destinationAccountId: string | null;
+  openedBy: string; openedAt: string; confirmedBy: string | null; closedAt: string | null;
+  depositedMovementId: string | null; depositStatus: string;
+  depositedBy: string | null; depositedAt: string | null;
+  depositConfirmedBy: string | null; depositConfirmedAt: string | null;
 };
-const cashSessions: DemoCashSession[] = [];
+const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString();
+const dateBack = (daysAgo: number) => iso(daysAgo).slice(0, 10);
+// Sessões semeadas em estados variados, para a lista/trilha/depósitos terem conteúdo no demo.
+const cashSessions: DemoCashSession[] = [
+  {
+    id: 'cs-seed-1', accountId: 'ta3', eventLabel: 'Missa de domingo 10h',
+    originType: 'collection', originOccurredAt: dateBack(6),
+    status: 'closed', countedAmount: 840, amountCredit: 120, amountDebit: 60, amountPix: 200,
+    destinationAccountId: 'ta1', openedBy: 'Equipe Demo', openedAt: iso(6), confirmedBy: 'Conselho (demo)',
+    closedAt: iso(6), depositedMovementId: 'mov-seed-1', depositStatus: 'confirmed',
+    depositedBy: 'Equipe Demo', depositedAt: iso(5), depositConfirmedBy: 'Conselho (demo)', depositConfirmedAt: iso(4),
+  },
+  {
+    id: 'cs-seed-2', accountId: 'ta3', eventLabel: 'Retiro de Carnaval',
+    originType: 'retreat', originOccurredAt: dateBack(2),
+    status: 'closed', countedAmount: 500, amountCredit: 0, amountDebit: 0, amountPix: 90,
+    destinationAccountId: 'ta1', openedBy: 'Equipe Demo', openedAt: iso(2), confirmedBy: 'Conselho (demo)',
+    closedAt: iso(2), depositedMovementId: 'mov-seed-2', depositStatus: 'in_transit',
+    depositedBy: 'Equipe Demo', depositedAt: iso(1), depositConfirmedBy: null, depositConfirmedAt: null,
+  },
+  {
+    id: 'cs-seed-3', accountId: 'ta3', eventLabel: 'Festa junina',
+    originType: 'event', originOccurredAt: dateBack(1),
+    status: 'closed', countedAmount: 320, amountCredit: 0, amountDebit: 0, amountPix: 0,
+    destinationAccountId: null, openedBy: 'Equipe Demo', openedAt: iso(1), confirmedBy: 'Conselho (demo)',
+    closedAt: iso(1), depositedMovementId: null, depositStatus: 'none',
+    depositedBy: null, depositedAt: null, depositConfirmedBy: null, depositConfirmedAt: null,
+  },
+  {
+    id: 'cs-seed-open', accountId: 'ta3', eventLabel: 'Missa de domingo 10h',
+    originType: 'collection', originOccurredAt: dateBack(0),
+    status: 'open', countedAmount: null, amountCredit: 0, amountDebit: 0, amountPix: 0,
+    destinationAccountId: null, openedBy: 'Equipe Demo', openedAt: iso(0), confirmedBy: null,
+    closedAt: null, depositedMovementId: null, depositStatus: 'none',
+    depositedBy: null, depositedAt: null, depositConfirmedBy: null, depositConfirmedAt: null,
+  },
+];
 
 let installed = false;
 
@@ -137,7 +182,7 @@ export function installPreviewMock(): boolean {
       if (url.includes('/member/give')) return json(checkoutPix);
       if (url.includes('/member/pledge')) return json({ id: 'p1', amount: 150, dayOfMonth: 10, status: 'active', nextChargeAt: '2027-01-10T00:00:00Z', method: 'pix' });
       if (url.includes('/organizations')) return json(organizations);
-      if (url.includes('/magic-link')) return new Response('', { status: 204 });
+      if (url.includes('/magic-link')) return new Response(null, { status: 204 });
       if (/\/me(\?|$)/.test(url)) return json(portalMe);
     }
 
@@ -179,21 +224,62 @@ export function installPreviewMock(): boolean {
     // de negócio reais (segregação de funções, dupla-entrada, razão) — essas vivem no core.
     if (url.includes('/api/finance/cash-sessions')) {
       const method = (init?.method ?? 'GET').toString().toUpperCase();
+      // Editar/excluir uma entrada ainda aberta: /cash-sessions/{id} sem sufixo.
+      const idM = url.match(/cash-sessions\/([^/?]+)(?:\?|$)/);
+      if (idM && method === 'PATCH') {
+        const s = cashSessions.find((x) => x.id === idM[1]);
+        if (s && s.status === 'open') {
+          try {
+            const b = JSON.parse(String(init?.body ?? '{}'));
+            if (b.eventLabel !== undefined) s.eventLabel = b.eventLabel;
+            if (b.originType !== undefined) s.originType = b.originType;
+            if (b.originOccurredAt !== undefined) s.originOccurredAt = b.originOccurredAt;
+          } catch { /* corpo vazio */ }
+        }
+        return json(s ?? {}, 200);
+      }
+      if (idM && method === 'DELETE') {
+        const i = cashSessions.findIndex((x) => x.id === idM[1]);
+        if (i >= 0 && cashSessions[i].status === 'open') cashSessions.splice(i, 1);
+        return new Response(null, { status: 204 });
+      }
       const closeM = url.match(/cash-sessions\/([^/?]+)\/close/);
       if (closeM && method === 'POST') {
         const s = cashSessions.find((x) => x.id === closeM[1]);
         if (s) {
-          try { const b = JSON.parse(String(init?.body ?? '{}')); s.countedAmount = Number(b.countedAmount ?? 0) || 0; } catch { /* corpo vazio */ }
+          try {
+            const b = JSON.parse(String(init?.body ?? '{}'));
+            s.countedAmount = Number(b.countedAmount ?? 0) || 0;
+            const lines: { method?: string; amount?: number }[] = Array.isArray(b.lines) ? b.lines : [];
+            const sum = (m: string) => lines.filter((l) => (l.method ?? 'cash') === m).reduce((a, l) => a + (Number(l.amount) || 0), 0);
+            s.amountCredit = sum('credit_card'); s.amountDebit = sum('debit_card'); s.amountPix = sum('pix');
+            s.destinationAccountId = b.destinationAccountId ?? null;
+            // Cartão/PIX já caem na conta destino escolhida (sem depósito).
+            const dest = treasuryAccounts.find((a) => a.id === s.destinationAccountId);
+            if (dest) dest.balance += s.amountCredit + s.amountDebit + s.amountPix;
+            // Espécie entra no caixa físico (sai no depósito depois).
+            const cash = treasuryAccounts.find((a) => a.id === s.accountId);
+            if (cash) cash.balance += s.countedAmount ?? 0;
+          } catch { /* corpo vazio */ }
           s.status = 'closed'; s.confirmedBy = 'Conselho (demo)'; s.closedAt = new Date().toISOString();
+        }
+        return json(s ?? {}, 200);
+      }
+      const confM = url.match(/cash-sessions\/([^/?]+)\/confirm-deposit/);
+      if (confM && method === 'POST') {
+        const s = cashSessions.find((x) => x.id === confM[1]);
+        if (s && s.depositStatus === 'in_transit') {
+          s.depositStatus = 'confirmed'; s.depositConfirmedBy = 'Conselho (demo)'; s.depositConfirmedAt = new Date().toISOString();
         }
         return json(s ?? {}, 200);
       }
       const depM = url.match(/cash-sessions\/([^/?]+)\/deposit/);
       if (depM && method === 'POST') {
         const s = cashSessions.find((x) => x.id === depM[1]);
-        if (s && !s.depositedMovementId) {
-          s.depositedMovementId = `mov-${Date.now()}`;
-          // Reflete o depósito na Tesouraria: sai do caixa, entra no banco escolhido.
+        if (s && s.depositStatus === 'none') {
+          // Fase 1: registra (em trânsito). A espécie sai do caixa e vai ao banco escolhido.
+          s.depositedMovementId = `mov-${Date.now()}`; s.depositStatus = 'in_transit';
+          s.depositedBy = 'Equipe Demo'; s.depositedAt = new Date().toISOString();
           try {
             const b = JSON.parse(String(init?.body ?? '{}'));
             const cash = treasuryAccounts.find((a) => a.id === s.accountId);
@@ -203,15 +289,18 @@ export function installPreviewMock(): boolean {
             if (bank) bank.balance += amt;
           } catch { /* corpo vazio */ }
         }
-        return json({ id: depM[1], depositedMovementId: s?.depositedMovementId ?? null }, 200);
+        return json(s ?? {}, 200);
       }
       if (url.includes('/cash-sessions/open') && method === 'POST') {
         try {
           const b = JSON.parse(String(init?.body ?? '{}'));
           const s: DemoCashSession = {
             id: `cs${Date.now()}`, accountId: b.accountId ?? 'ta3', eventLabel: b.eventLabel ?? null,
-            status: 'open', countedAmount: null, openedBy: 'Equipe Demo', confirmedBy: null,
-            closedAt: null, depositedMovementId: null,
+            originType: b.originType ?? 'collection', originOccurredAt: b.originOccurredAt ?? null,
+            status: 'open', countedAmount: null, amountCredit: 0, amountDebit: 0, amountPix: 0,
+            destinationAccountId: null, openedBy: 'Equipe Demo', openedAt: new Date().toISOString(),
+            confirmedBy: null, closedAt: null, depositedMovementId: null, depositStatus: 'none',
+            depositedBy: null, depositedAt: null, depositConfirmedBy: null, depositConfirmedAt: null,
           };
           cashSessions.unshift(s);
           return json(s, 201);
@@ -253,6 +342,7 @@ export function installPreviewMock(): boolean {
     if (url.includes('/reports/balance-sheet')) return json(reportBalanceSheet);
     if (url.includes('/reports/dmpl')) return json(reportDmpl);
     if (url.includes('/reports/cashflow')) return json(reportCashFlow);
+    if (url.includes('/reports/tax-nature-summary')) return json(reportTaxNature);
     if (url.includes('/reports/snapshots')) return json(snapshots);
 
     // Qualquer outra rota do BFF: default seguro (lista vazia) — as telas tratam .catch.
