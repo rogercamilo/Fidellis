@@ -260,11 +260,48 @@ não pelos gates.
 - **Tokens em portal:** qualquer `--h-*` usado em conteúdo de modal precisa existir no `:root` (o portal
   renderiza fora do `.home-v2`). Já corrigido no `:root`; ao criar token novo de tema, defina-o no `:root`.
 
+## T. Recorte de domínio: uma tela = um fluxo; o que não é dele, sai (confirmar com o PO)
+
+**Lição (PO, Caixa/Entradas, jan/2027):** ao evoluir o Caixa para "Entradas", a tentação foi absorver
+**todo** tipo de entrada (inclusive lançar dízimo/oferta/doação identificados por tipo + contribuinte). O
+PO cortou: *"lançamentos como dízimo, oferta ou doação devem ser feitos FORA do fluxo de caixa a que essa
+tela se destina."* O Caixa é o **fluxo de caixa das coletas** (origem → contar por forma → depositar a
+espécie → confirmar no banco); dízimo/oferta nascem do **membro (portal)** e doação da **Cobrança/
+Recorrência**. Forçar a taxonomia dentro da contagem só inflava o atrito (matriz forma×tipo) sem servir ao
+gesto real da Ivina (ela conta o que está na mão, por forma de recebimento).
+
+**Padrão:**
+- **Uma tela carrega um fluxo.** Antes de adicionar uma capacidade "parecida", pergunte se ela pertence ao
+  **modelo mental daquela tela** ou a outro fluxo do produto. Na dúvida de domínio, **confirme com o PO**
+  (detalhar → PO revisa → codar) — não absorva por conveniência técnica (o endpoint existir não é motivo).
+- **Contagem de caixa = por FORMA de recebimento** (espécie/crédito/débito/PIX + conta destino para o que
+  cai em conta), **não por tipo** (dízimo/oferta/doação). Só a espécie passa pelo depósito; cartão/PIX já
+  nascem "em conta" → seguem para conciliação.
+- Ao **remover** uma capacidade de uma tela, garanta que ela **tem casa** em outro fluxo (ou registre a
+  lacuna como pendência) — remover ≠ perder do produto.
+
+## U. Gráfico Recharts decorativo = aria-hidden + rootTabIndex=-1 + equivalente textual
+
+**Lição (passe Demonstrações→Relatórios, jan/2027):** um `PieChart` do Recharts reprovou o axe por
+`svg-img-alt` (os `Cell` viram `path[role=img]` com `name` sem alt). Envolver em `aria-hidden` resolveu o
+`svg-img-alt` mas criou `aria-hidden-focus` (o Recharts adiciona um `<g tabindex="0">` focável dentro).
+
+**Padrão (lição D estendida):**
+- Gráfico de BI é **decorativo**: o dado acessível vem de um **equivalente textual** (`<ul className="sr-only">`
+  com série→valor, ou a própria tabela ao lado), nunca do SVG.
+- Marque o container do chart `aria-hidden="true"` **e** tire a focabilidade interna: no Recharts, passe
+  **`rootTabIndex={-1}`** ao `<Pie>`/série (remove o `<g tabindex=0>`). Sem isso, `aria-hidden-focus` reprova.
+- Verifique com axe nos 2 temas (o gate não "sente" o chart parado — é preciso rodar).
+
 ## Componentes/efeitos reusáveis já disponíveis (reaproveite)
 
 - `components/Modal.tsx` — modal acessível por portal (A).
-- `components/icons.tsx` — SVGs inline (`IconBank/IconCash/IconWarning/IconCritical/IconCheck/
-  IconClose/IconArrowRight/Sparkline`). **Nunca emoji.**
+- `components/icons.tsx` — SVGs inline (stroke 1.8, 24×24, `currentColor`, `aria-hidden`). Base:
+  `IconBank/IconCash/IconWarning/IconCritical/IconCheck/IconInfo/IconClose/IconArrowRight/Sparkline`.
+  Conjunto do launchpad/módulos (jan/2027, passe da home — antes eram glifos/emoji "placeholder"):
+  `IconBilling`(cobrança)·`IconReceivable`·`IconPayable`·`IconWallet`(tesouraria)·`IconReconcile`·
+  `IconBudget`·`IconLedger`·`IconStatements`·`IconPeople`·`IconChartPie`·`IconShield`·`IconGear`·
+  `IconPlusCircle`·`IconReceipt`·`IconMegaphone`. **Nunca emoji/glifo como ícone** — reusar estes.
 - `components/TermHint.tsx` + `lib/terms.ts` — pedagogia (o "?" acessível + glossário).
 - Padrão de feedback: validação inline + resultado em modal (`.tes-done`, `IconCheck`).
 - Efeito de alerta crítico: glow + ícone + rótulo + `role=alert` + reduced-motion.

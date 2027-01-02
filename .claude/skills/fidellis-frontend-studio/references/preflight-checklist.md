@@ -73,6 +73,12 @@ Legenda da fonte: cada item cita a lição de origem (`patterns-and-lessons.md`)
 - [ ] **A3 — Significado nunca só na cor** (pulso crítico = ícone + rótulo + "o que fazer"; estado/etapa
   = marca + texto).
 - [ ] **A4 — Alvos ≥ 44px**, foco visível, navegação por teclado, semântica (`role`, `aria-*`, `scope`).
+  **Todo controle de formulário tem nome acessível** — `<select>`/`<input>` sem `<label htmlFor>` visível
+  recebem `aria-label` (axe `select-name`/`label`; rótulo "Pagar de:" num `<span>` ao lado NÃO conta).
+  (Origem: sweep telas internas, jan/2027 — configuracoes/pagar.)
+- [ ] **A5 — Gráfico (Recharts) acessível:** chart de BI é decorativo → `aria-hidden` no container +
+  `rootTabIndex={-1}` na série + **equivalente textual** `sr-only` (série→valor). Evita `svg-img-alt` e
+  `aria-hidden-focus`. (Origem: passe Relatórios, jan/2027 — padrão U.)
 
 ## J. Jornada & riqueza (origem: padrão N + matriz F×A)
 
@@ -101,6 +107,11 @@ Legenda da fonte: cada item cita a lição de origem (`patterns-and-lessons.md`)
 - [ ] **B5 — Interação em modal/form testada (não só screenshot):** em modal com input, digitar
   **tecla a tecla** (Playwright) mantém o foco no campo, acumula o valor e recalcula o derivado; tokens
   `--h-*` resolvem no portal. Ver padrão S (dois bugs sistêmicos de `Modal` escaparam do screenshot/axe).
+- [ ] **B6 — Ações de mutação EXECUTADAS por clique no demo (não só renderizadas):** toda ação nova
+  (excluir/confirmar/salvar) é **clicada de ponta a ponta** no demo mode, afirmando que não sobra
+  `.error-text` nem erro no console. Em especial **respostas 204/no-content** no mock usam
+  `new Response(null, { status: 204 })` — **nunca** `Response('', …)` (corpo vazio em 204 lança
+  "Response with null body status cannot have body"). Origem: PO pegou o erro ao clicar Excluir (jan/2027).
 
 ## X. Higiene
 
@@ -111,6 +122,11 @@ Legenda da fonte: cada item cita a lição de origem (`patterns-and-lessons.md`)
 
 ## Histórico de aprendizado (o que cada ciclo ACRESCENTOU aqui)
 
+- **2027-01 — Caixa (ajustes pós-aprovação):** criado **B6** — ações de mutação (excluir/confirmar) têm
+  de ser **clicadas no demo**, não só vistas em screenshot. Gatilho: o PO clicou Excluir e recebeu
+  "Response with null body status cannot have body" (mock construía `Response('', {status:204})`). Os gates
+  (axe/screenshot/check-composition) veem a tela parada; só o **clique** exercita o fetch do mock. Reforça
+  o padrão S (interação > imagem) para o caso de resposta no-content.
 - **2027-01 — Tesouraria/Caixa:** criada a seção **C (composição)** + **L (cheque mecânico)** + o papel
   **Crítico de composição**. Gatilho: o PO pegou, duas vezes, faixa morta à direita com tudo à esquerda —
   defeito que os gates antigos (AAA/Ivina/QA) eram cegos para ver. Lição: compreensão, contraste e função
