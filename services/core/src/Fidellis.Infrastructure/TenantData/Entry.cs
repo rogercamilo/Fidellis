@@ -24,6 +24,13 @@ public sealed class Entry : Entity
     /// </summary>
     public string EntryType { get; set; } = EntryTypes.Donation;
 
+    /// <summary>
+    /// Natureza tributária (RT-01): <see cref="TaxNatures"/> (<c>immune|taxable</c>). Default
+    /// <c>immune</c> — contribuição é imune; só vira <c>taxable</c> por ação explícita (atividade
+    /// econômica). Evidencia a imunidade e segrega a receita para a reforma tributária.
+    /// </summary>
+    public string TaxNature { get; set; } = TaxNatures.Immune;
+
     // Vínculos e dados de pagamento (passo 1 — cobrança PIX via Pagar.me).
     public Guid? DonorId { get; set; }
     public Guid? CampaignId { get; set; }

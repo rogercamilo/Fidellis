@@ -51,6 +51,7 @@ public static class FinanceModule
         services.AddScoped<ApprovalService>();
         services.AddScoped<CashSessionService>();
         services.AddScoped<ManualEntryService>();
+        services.AddScoped<EntryTaxService>();
         services.AddScoped<CampaignService>();
         services.AddScoped<PeriodService>();
         services.AddScoped<StatementImportService>();

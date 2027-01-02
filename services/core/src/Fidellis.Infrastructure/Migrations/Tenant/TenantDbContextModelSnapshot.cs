@@ -469,6 +469,21 @@ namespace Fidellis.Infrastructure.Migrations.Tenant
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<decimal>("AmountCredit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount_credit");
+
+                    b.Property<decimal>("AmountDebit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount_debit");
+
+                    b.Property<decimal>("AmountPix")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount_pix");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
@@ -488,9 +503,34 @@ namespace Fidellis.Infrastructure.Migrations.Tenant
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<DateTimeOffset?>("DepositConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deposit_confirmed_at");
+
+                    b.Property<Guid?>("DepositConfirmedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deposit_confirmed_by");
+
+                    b.Property<string>("DepositStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("deposit_status");
+
+                    b.Property<DateTimeOffset?>("DepositedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deposited_at");
+
+                    b.Property<Guid?>("DepositedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deposited_by");
+
                     b.Property<Guid?>("DepositedMovementId")
                         .HasColumnType("uuid")
                         .HasColumnName("deposited_movement_id");
+
+                    b.Property<Guid?>("DestinationAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_account_id");
 
                     b.Property<string>("EventLabel")
                         .HasColumnType("text")
@@ -503,6 +543,15 @@ namespace Fidellis.Infrastructure.Migrations.Tenant
                     b.Property<Guid>("OpenedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("opened_by");
+
+                    b.Property<DateOnly?>("OriginOccurredAt")
+                        .HasColumnType("date")
+                        .HasColumnName("origin_occurred_at");
+
+                    b.Property<string>("OriginType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin_type");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -792,6 +841,11 @@ namespace Fidellis.Infrastructure.Migrations.Tenant
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.Property<string>("TaxNature")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tax_nature");
+
                     b.HasKey("Id")
                         .HasName("pk_donations");
 
@@ -820,6 +874,10 @@ namespace Fidellis.Infrastructure.Migrations.Tenant
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<string>("DefaultTaxNature")
+                        .HasColumnType("text")
+                        .HasColumnName("default_tax_nature");
 
                     b.Property<string>("Kind")
                         .IsRequired()

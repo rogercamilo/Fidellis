@@ -15,5 +15,11 @@ public sealed class FinanceCategory : Entity
     /// <summary>Conta do plano de contas vinculada (opcional).</summary>
     public Guid? LedgerAccountId { get; set; }
 
+    /// <summary>
+    /// Natureza tributária padrão da rubrica de receita (RT-01): <see cref="TaxNatures"/> ou nulo.
+    /// Entradas categorizadas por esta rubrica herdam o default quando não há classificação explícita.
+    /// </summary>
+    public string? DefaultTaxNature { get; set; }
+
     public bool Active { get; set; } = true;
 }
