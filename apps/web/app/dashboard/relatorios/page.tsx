@@ -109,16 +109,22 @@ export default function RelatoriosPage() {
           {methodData.length === 0 ? (
             <p className="muted">Sem doações no período.</p>
           ) : (
-            <div style={{ width: '100%', height: 240 }}>
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie data={methodData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-                    {methodData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip formatter={(v: number | string) => brl(Number(v))} contentStyle={{ borderRadius: 8, border: '1px solid #dde2e8' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <>
+              {/* Gráfico é decorativo: o leitor de tela recebe o equivalente textual abaixo (lição D). */}
+              <div style={{ width: '100%', height: 240 }} aria-hidden="true">
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie data={methodData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2} rootTabIndex={-1}>
+                      {methodData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(v: number | string) => brl(Number(v))} contentStyle={{ borderRadius: 8, border: '1px solid #dde2e8' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="sr-only">
+                {methodData.map((m) => <li key={m.name}>{m.name}: {brl(m.value)}</li>)}
+              </ul>
+            </>
           )}
         </Panel>
 

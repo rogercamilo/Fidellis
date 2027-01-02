@@ -35,6 +35,7 @@ export default function ContabilidadePage() {
   }, [token, accountId]);
 
   const balanced = tb ? Math.abs(tb.totalDebit - tb.totalCredit) < 0.005 : true;
+  const tbAccounts = tb?.accounts ?? [];
   const selected = accounts.find((a) => a.id === accountId);
 
   return (
@@ -42,7 +43,7 @@ export default function ContabilidadePage() {
       <PageHeader
         title="Contabilidade"
         subtitle="Balancete de verificação e razão (extrato de cada conta) consolidados das suas unidades."
-        actions={tb && tb.accounts.length > 0 ? (
+        actions={tbAccounts.length > 0 ? (
           <span className={`badge ${balanced ? 'ok' : 'err'}`}>
             {balanced ? 'Débitos = Créditos' : 'Desbalanceado'}
           </span>
@@ -55,7 +56,7 @@ export default function ContabilidadePage() {
         <Panel title="Balancete de verificação" flush>
           {!tb ? (
             <p className="muted" style={{ padding: '1rem' }}>Carregando…</p>
-          ) : tb.accounts.length === 0 ? (
+          ) : tbAccounts.length === 0 ? (
             <p className="muted" style={{ padding: '1rem' }}>
               Sem lançamentos ainda. Confirme um pagamento para ver a movimentação.
             </p>
@@ -70,7 +71,7 @@ export default function ContabilidadePage() {
                 </tr>
               </thead>
               <tbody>
-                {tb.accounts.map((a) => (
+                {tbAccounts.map((a) => (
                   <tr key={a.ledgerAccountId ?? a.name}>
                     <td>{a.code && <span className="mono muted">{a.code}</span>} {a.name}</td>
                     <td className="num">{fmt(a.debit)}</td>
@@ -115,7 +116,7 @@ export default function ContabilidadePage() {
           {accountId && !ledger && <p className="muted" style={{ padding: '0 1rem 1rem' }}>Carregando…</p>}
 
           {ledger && (
-            ledger.lines.length === 0 ? (
+            (ledger.lines ?? []).length === 0 ? (
               <p className="muted" style={{ padding: '0 1rem 1rem' }}>Sem lançamentos nesta conta.</p>
             ) : (
               <table className="table">
@@ -129,7 +130,7 @@ export default function ContabilidadePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ledger.lines.map((l, i) => (
+                  {(ledger.lines ?? []).map((l, i) => (
                     <tr key={i}>
                       <td>{new Date(l.date).toLocaleDateString('pt-BR')}</td>
                       <td>{l.description ?? '—'}</td>

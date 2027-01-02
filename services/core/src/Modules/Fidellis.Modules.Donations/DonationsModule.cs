@@ -92,7 +92,26 @@ public static class DonationsModule
             if (string.IsNullOrWhiteSpace(req.Name))
                 return Results.BadRequest(new { error = "name é obrigatório." });
 
-            var org = new Organization { Name = req.Name.Trim(), ParentId = req.ParentId };
+            // Sem parentId explícito, a nova unidade (ex.: casa de missão/empreendimento) nasce
+            // ANINHADA sob a organização-raiz da comunidade — não como um nó-raiz solto. Assim ela
+            // pertence à hierarquia e fica visível pela regra de descendência, além da membership.
+            var parentId = req.ParentId;
+            if (parentId is null)
+            {
+                var roots = db.Organizations.Where(o => o.ParentId == null);
+                if (user.HasUser)
+                {
+                    var memberIds = await db.OrgMembers
+                        .Where(m => m.UserId == user.UserId)
+                        .Select(m => m.OrganizationId)
+                        .ToListAsync(ct);
+                    parentId = await roots.Where(o => memberIds.Contains(o.Id))
+                        .Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct);
+                }
+                parentId ??= await roots.OrderBy(o => o.Name).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct);
+            }
+
+            var org = new Organization { Name = req.Name.Trim(), ParentId = parentId };
             db.Organizations.Add(org);
             if (user.HasUser)
                 db.OrgMembers.Add(new OrgMember { UserId = user.UserId!.Value, OrganizationId = org.Id, Role = "admin" });

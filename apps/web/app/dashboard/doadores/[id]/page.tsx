@@ -48,9 +48,12 @@ export default function DonorDetailPage({ params }: { params: { id: string } }) 
   if (error) return <div className="obj-header"><p className="error-text">{error}</p></div>;
   if (!data) return <div className="obj-header"><p className="muted">Carregando…</p></div>;
 
-  const paid = data.donations.filter((d) => d.status === 'paid');
+  const donations = data.donations ?? [];
+  const recurring = data.recurring ?? [];
+  const messages = data.messages ?? [];
+  const paid = donations.filter((d) => d.status === 'paid');
   const total = paid.reduce((s, d) => s + d.amount, 0);
-  const activeRecurring = data.recurring.filter((r) => r.status === 'active').length;
+  const activeRecurring = recurring.filter((r) => r.status === 'active').length;
 
   return (
     <>
@@ -102,13 +105,13 @@ export default function DonorDetailPage({ params }: { params: { id: string } }) 
 
       <ObjectSection id="recorrencias" title="Recorrências" sub="Dízimos e apoios mensais deste doador." delay={4}>
         <div className="panel">
-          {data.recurring.length === 0 ? (
+          {recurring.length === 0 ? (
             <p className="muted" style={{ padding: '1.25rem' }}>Nenhuma recorrência ativa.</p>
           ) : (
             <table className="table">
               <thead><tr><th>Valor / dia</th><th>Status</th><th className="num">Próxima cobrança</th></tr></thead>
               <tbody>
-                {data.recurring.map((r) => (
+                {recurring.map((r) => (
                   <tr key={r.id}>
                     <td>{brl(r.amount)} <span className="muted">/ dia {r.dayOfMonth}</span></td>
                     <td><StatusBadge status={r.status} /></td>
@@ -123,13 +126,13 @@ export default function DonorDetailPage({ params }: { params: { id: string } }) 
 
       <ObjectSection id="historico" title="Histórico de doações" sub="Todas as doações registradas para este doador." delay={4}>
         <div className="panel">
-          {data.donations.length === 0 ? (
+          {donations.length === 0 ? (
             <p className="muted" style={{ padding: '1.25rem' }}>Sem doações registradas.</p>
           ) : (
             <table className="table">
               <thead><tr><th>Data</th><th>Método</th><th>Status</th><th className="num">Valor</th></tr></thead>
               <tbody>
-                {data.donations.map((d) => (
+                {donations.map((d) => (
                   <tr key={d.id}>
                     <td className="muted">{new Date(d.createdAt).toLocaleDateString('pt-BR')}</td>
                     <td>{d.method}</td>
@@ -145,13 +148,13 @@ export default function DonorDetailPage({ params }: { params: { id: string } }) 
 
       <ObjectSection id="mensagens" title="Relacionamento" sub="Mensagens da régua (agradecimento, cobrança, reativação)." delay={4}>
         <div className="panel">
-          {data.messages.length === 0 ? (
+          {messages.length === 0 ? (
             <p className="muted" style={{ padding: '1.25rem' }}>Nenhuma mensagem enviada ainda.</p>
           ) : (
             <table className="table">
               <thead><tr><th>Data</th><th>Canal</th><th>Evento</th><th>Assunto</th><th>Status</th></tr></thead>
               <tbody>
-                {data.messages.map((m) => (
+                {messages.map((m) => (
                   <tr key={m.id}>
                     <td className="muted">{new Date(m.createdAt).toLocaleDateString('pt-BR')}</td>
                     <td>{m.channel}</td>

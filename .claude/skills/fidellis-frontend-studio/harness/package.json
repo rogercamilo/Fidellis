@@ -1,0 +1,15 @@
+{
+  "name": "fidellis-frontend-studio-harness",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Harness de preview: sobe screenshots das telas do apps/web com API e sessão mockadas, para o estúdio analisar a tela como imagem.",
+  "type": "module",
+  "scripts": {
+    "shoot": "node shoot.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.49.0"
+  }
+}

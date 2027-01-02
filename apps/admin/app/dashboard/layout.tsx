@@ -5,6 +5,17 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { superadminMe } from '../lib/api';
 import { clearToken, getToken } from '../lib/session';
+import { UtilityCluster, type UtilNotice } from '../components/UtilityCluster';
+
+// Notificações do super-admin (data-driven). Alerta da conformidade com a reforma tributária.
+const ADMIN_NOTICES: UtilNotice[] = [
+  {
+    id: 'reforma-tributaria',
+    title: 'Conformidade com a Reforma Tributária',
+    body: 'Ação pendente (RT-01..RT-07). Prazo crítico jan/2027 — ver Visão geral.',
+    href: '/dashboard',
+  },
+];
 
 const NAV = [
   { href: '/dashboard', label: 'Visão geral' },
@@ -55,9 +66,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="main">
         <header className="topbar">
           <span className="pill">super-admin</span>
-          <div>
+          <div className="topbar-right">
+            <UtilityCluster notifications={ADMIN_NOTICES} />
             <span className="who">{email}</span>
-            <button className="linkbtn" onClick={logout} style={{ marginLeft: 16 }}>Sair</button>
+            <button className="linkbtn" onClick={logout}>Sair</button>
           </div>
         </header>
         <main className="content">{children}</main>
