@@ -36,7 +36,7 @@ export default function ReformaTributariaPage() {
             </li>
             <li><span className="rt-ok" aria-hidden="true"><IconCheck size={18} /></span>
               A <strong>imunidade dos templos</strong> permanece (Constituição, art. 150). Você não passa a
-              "pagar imposto sobre o dízimo".
+              “pagar imposto sobre o dízimo”.
             </li>
             <li><span className="rt-ok" aria-hidden="true"><IconCheck size={18} /></span>
               A forma de <strong>receber e prestar contas</strong> continua a mesma — com a ajuda do Fidellis para
