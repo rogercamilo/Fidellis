@@ -41,6 +41,31 @@ public static class CashSessionEndpoints
             catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
         });
 
+        // Editar identificação/origem de uma entrada ainda aberta (antes da contagem).
+        g.MapPatch("/{id:guid}", async (
+            Guid id, UpdateCashSessionRequest req, CashSessionService sessions, ICurrentUser user, CancellationToken ct) =>
+        {
+            if (user.UserId is null) return Results.BadRequest(new { error = "Usuário do request não identificado." });
+            try
+            {
+                var s = await sessions.UpdateAsync(id, req.EventLabel, req.OriginType ?? "collection", req.OriginOccurredAt, ct);
+                return Results.Ok(CashSessionDto.From(s));
+            }
+            catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+
+        // Excluir uma entrada ainda aberta (antes da contagem).
+        g.MapDelete("/{id:guid}", async (Guid id, CashSessionService sessions, ICurrentUser user, CancellationToken ct) =>
+        {
+            if (user.UserId is null) return Results.BadRequest(new { error = "Usuário do request não identificado." });
+            try
+            {
+                await sessions.CancelAsync(id, ct);
+                return Results.NoContent();
+            }
+            catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+
         g.MapPost("/{id:guid}/close", async (
             Guid id, CloseCashSessionRequest req, CashSessionService sessions, ICurrentUser user, IAnalyticsEmitter analytics, CancellationToken ct) =>
         {
@@ -48,9 +73,9 @@ public static class CashSessionEndpoints
             try
             {
                 var lines = req.Lines?
-                    .Select(l => new CashEntryLine(l.EntryType, l.Amount, l.CostCenterId, l.ProjectId, l.FundId))
+                    .Select(l => new CashEntryLine(l.EntryType, l.Amount, l.Method ?? "cash", l.CostCenterId, l.ProjectId, l.FundId))
                     .ToList();
-                var s = await sessions.CloseAsync(id, req.CountedAmount, uid, lines, ct);
+                var s = await sessions.CloseAsync(id, req.CountedAmount, uid, lines, req.DestinationAccountId, ct);
                 await analytics.EmitAsync("entry.cash_session_closed", new Dictionary<string, object?> { ["discriminated"] = lines is { Count: > 0 } }, ct);
                 return Results.Ok(CashSessionDto.From(s));
             }
@@ -89,19 +114,22 @@ public static class CashSessionEndpoints
 
 public sealed record CashSessionDto(
     Guid Id, Guid AccountId, string? EventLabel, string OriginType, DateOnly? OriginOccurredAt,
-    string Status, decimal? CountedAmount, Guid OpenedBy, DateTimeOffset OpenedAt, Guid? ConfirmedBy,
+    string Status, decimal? CountedAmount, decimal AmountCredit, decimal AmountDebit, decimal AmountPix,
+    Guid? DestinationAccountId, Guid OpenedBy, DateTimeOffset OpenedAt, Guid? ConfirmedBy,
     DateTimeOffset? ClosedAt, Guid? DepositedMovementId, string DepositStatus,
     Guid? DepositedBy, DateTimeOffset? DepositedAt, Guid? DepositConfirmedBy, DateTimeOffset? DepositConfirmedAt)
 {
     public static readonly System.Linq.Expressions.Expression<Func<Infrastructure.TenantData.CashSession, CashSessionDto>> Projection =
         s => new CashSessionDto(s.Id, s.AccountId, s.EventLabel, s.OriginType, s.OriginOccurredAt,
-            s.Status, s.CountedAmount, s.OpenedBy, s.OpenedAt, s.ConfirmedBy, s.ClosedAt, s.DepositedMovementId,
+            s.Status, s.CountedAmount, s.AmountCredit, s.AmountDebit, s.AmountPix, s.DestinationAccountId,
+            s.OpenedBy, s.OpenedAt, s.ConfirmedBy, s.ClosedAt, s.DepositedMovementId,
             s.DepositStatus, s.DepositedBy, s.DepositedAt, s.DepositConfirmedBy, s.DepositConfirmedAt);
 
     public static CashSessionDto From(Infrastructure.TenantData.CashSession s) => Projection.Compile()(s);
 }
 
 public sealed record OpenCashSessionRequest(Guid AccountId, string? EventLabel = null, string? OriginType = null, DateOnly? OriginOccurredAt = null);
-public sealed record CloseCashSessionRequest(decimal CountedAmount, List<CashEntryLineDto>? Lines = null);
-public sealed record CashEntryLineDto(string EntryType, decimal Amount, Guid? CostCenterId = null, Guid? ProjectId = null, Guid? FundId = null);
+public sealed record UpdateCashSessionRequest(string? EventLabel = null, string? OriginType = null, DateOnly? OriginOccurredAt = null);
+public sealed record CloseCashSessionRequest(decimal CountedAmount, List<CashEntryLineDto>? Lines = null, Guid? DestinationAccountId = null);
+public sealed record CashEntryLineDto(string EntryType, decimal Amount, string? Method = null, Guid? CostCenterId = null, Guid? ProjectId = null, Guid? FundId = null);
 public sealed record DepositCashSessionRequest(Guid BankAccountId);
