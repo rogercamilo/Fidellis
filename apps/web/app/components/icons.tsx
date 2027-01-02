@@ -267,6 +267,98 @@ export function IconMegaphone(props: IconProps) {
   );
 }
 
+/** Sol — tema claro. */
+export function IconSun(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+  );
+}
+
+/** Lua — tema escuro. */
+export function IconMoon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M21 12.8A8 8 0 1 1 11.2 3a6 6 0 0 0 9.8 9.8z" />
+    </svg>
+  );
+}
+
+/** Brilho — assistente de IA (Mira). */
+export function IconSparkle(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+      <path d="M18 15.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" />
+    </svg>
+  );
+}
+
+/** Livro — manual de uso. */
+export function IconBook(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+      <path d="M4 19a2 2 0 0 1 2-2h13" />
+      <path d="M9 7h6" />
+    </svg>
+  );
+}
+
+/** Lupa — busca. */
+export function IconSearch(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+/** Envelope — falar com o suporte. */
+export function IconMail(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m4 7 8 5 8-5" />
+    </svg>
+  );
+}
+
+/** Documento — termos/políticas. */
+export function IconDocument(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+      <path d="M9 13h6M9 17h6" />
+    </svg>
+  );
+}
+
+/** Sino — notificações. */
+export function IconBell(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+/** Balança — reforma tributária / legislação. */
+export function IconScale(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3v18M7 21h10" />
+      <path d="M5 7h14" />
+      <path d="M5 7 2 12a3 3 0 0 0 6 0L5 7zM19 7l-3 5a3 3 0 0 0 6 0l-3-5z" />
+    </svg>
+  );
+}
+
 /**
  * Sparkline — minigráfico de linha (90 dias de projeção). Decorativo:
  * `aria-hidden` sempre (a informação textual vive no número + frase + tabela).

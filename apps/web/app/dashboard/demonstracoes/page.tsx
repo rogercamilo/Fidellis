@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '../../components/Fiori';
 import { Panel } from '../../components/Panel';
@@ -286,7 +287,8 @@ export default function DemonstracoesPage() {
               <p className="muted" style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.84rem' }}>
                 Sua comunidade segue <strong>imune</strong> no que recebe como contribuição (dízimo, oferta, doação, coleta) — a reforma
                 tributária (IBS/CBS) não cobra imposto sobre isso. Só a receita de <strong>atividade econômica</strong> (venda, serviço,
-                aluguel) é tributável. Esta separação é a prova da imunidade na hora de prestar contas.
+                aluguel) é tributável. Esta separação é a prova da imunidade na hora de prestar contas.{' '}
+                <Link href="/dashboard/ajuda/reforma-tributaria" className="linkbtn">Entenda a reforma</Link>
               </p>
             </>
           )}
