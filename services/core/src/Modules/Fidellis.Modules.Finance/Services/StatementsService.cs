@@ -1,4 +1,5 @@
 using Fidellis.Infrastructure.Persistence;
+using Fidellis.Infrastructure.TenantData;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fidellis.Modules.Finance.Services;
@@ -31,6 +32,12 @@ public sealed record CashFlowStatement(int Year, decimal OpeningCash, decimal In
 /// <summary>Resumo público de transparência (consolidado trimestral): resultado do período + balanço resumido.</summary>
 public sealed record TransparencySummary(int Year, int? Quarter, decimal Revenues, decimal Expenses,
     decimal Surplus, decimal Assets, decimal Liabilities, decimal NetEquity);
+
+/// <summary>Bloco de uma natureza tributária (RT-01): total e quantidade de entradas.</summary>
+public sealed record TaxNatureBlock(decimal Total, int Count);
+
+/// <summary>Segregação da receita por natureza tributária (RT-01): imune × tributável (atividade econômica).</summary>
+public sealed record TaxNatureSummary(int Year, TaxNatureBlock Immune, TaxNatureBlock Taxable, decimal Total);
 
 /// <summary>
 /// Demonstrações contábeis ITG 2002 (Onda 4 inc.4.0): balancete, DRP e Balanço Patrimonial, agregados
@@ -91,6 +98,32 @@ public sealed class StatementsService(TenantDbContext db)
         var revenues = revenueLines.Sum(l => l.Balance);
         var expenses = expenseLines.Sum(l => l.Balance);
         return new IncomeStatement(year, revenues, expenses, revenues - expenses, revenueLines, expenseLines);
+    }
+
+    /// <summary>
+    /// Segregação da receita por natureza tributária (RT-01): soma as <b>entradas pagas</b> do ano por
+    /// <see cref="TaxNatures"/> (imune × tributável). Fonte = tabela de entradas (onde vive a classificação),
+    /// não o razão. Recorte opcional por unidade da rede.
+    /// </summary>
+    public async Task<TaxNatureSummary> TaxNatureSummaryAsync(int year, Guid? organizationId = null, CancellationToken ct = default)
+    {
+        var start = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var end = new DateTimeOffset(year + 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var q = db.Entries.Where(e => e.Status == "paid" && e.PaidAt >= start && e.PaidAt < end);
+        if (organizationId is { } org) q = q.Where(e => e.OrganizationId == org);
+
+        var rows = await q.GroupBy(e => e.TaxNature)
+            .Select(g => new { Nature = g.Key, Total = g.Sum(x => x.Amount), Count = g.Count() })
+            .ToListAsync(ct);
+
+        TaxNatureBlock Block(string n)
+        {
+            var r = rows.FirstOrDefault(x => x.Nature == n);
+            return new TaxNatureBlock(r?.Total ?? 0m, r?.Count ?? 0);
+        }
+        var immune = Block(TaxNatures.Immune);
+        var taxable = Block(TaxNatures.Taxable);
+        return new TaxNatureSummary(year, immune, taxable, immune.Total + taxable.Total);
     }
 
     /// <summary>DRP segregada por recurso livre × restrito (RF-FIN-161).</summary>

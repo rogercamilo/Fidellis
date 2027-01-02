@@ -10,7 +10,7 @@ public sealed record ManualEntryCommand(
     Guid TreasuryAccountId, decimal Amount,
     string? DonorName, string? DonorEmail, string? DonorDocument,
     Guid? CostCenterId, Guid? ProjectId, Guid? FundId, DateTimeOffset? OccurredAt,
-    string EntryType = EntryTypes.Donation);
+    string EntryType = EntryTypes.Donation, string TaxNature = TaxNatures.Immune);
 
 /// <summary>
 /// Lançamento manual de entrada (D-05): recebimento fora do PSP (transferência recebida, depósito
@@ -53,6 +53,7 @@ public sealed class ManualEntryService(TenantDbContext db, ReconciliationService
             EntryType = EntryTypes.IsValid(cmd.EntryType) ? cmd.EntryType : EntryTypes.Donation,
             Status = "paid",
             PaidAt = cmd.OccurredAt ?? clock.UtcNow,
+            TaxNature = TaxNatures.IsValid(cmd.TaxNature) ? cmd.TaxNature : TaxNatures.Immune,
             DonorName = donorName,
             DonorId = donorId,
             // Dimensões: usa as informadas ou aplica os defaults do tenant (RF-FIN-143).

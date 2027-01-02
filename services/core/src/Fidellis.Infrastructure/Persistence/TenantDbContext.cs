@@ -300,6 +300,9 @@ public sealed class TenantDbContext(
             b.HasKey(x => x.Id);
             b.HasIndex(x => new { x.AccountId, x.Status });
             b.Property(x => x.CountedAmount).HasPrecision(18, 2);
+            b.Property(x => x.AmountCredit).HasPrecision(18, 2);
+            b.Property(x => x.AmountDebit).HasPrecision(18, 2);
+            b.Property(x => x.AmountPix).HasPrecision(18, 2);
         });
 
         modelBuilder.Entity<AccountingPeriod>(b =>

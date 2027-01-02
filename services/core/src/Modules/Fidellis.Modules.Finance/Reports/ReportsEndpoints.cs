@@ -29,6 +29,10 @@ public static class ReportsEndpoints
         g.MapGet("/income", async (int year, Guid? organizationId, StatementsService s, CancellationToken ct) =>
             Results.Ok(await s.IncomeAsync(year, organizationId, ct)));
 
+        // RT-01: segregação da receita por natureza tributária (imune × tributável / atividade econômica).
+        g.MapGet("/tax-nature-summary", async (int year, Guid? organizationId, StatementsService s, CancellationToken ct) =>
+            Results.Ok(await s.TaxNatureSummaryAsync(year, organizationId, ct)));
+
         g.MapGet("/balance-sheet", async (int year, Guid? organizationId, StatementsService s, CancellationToken ct) =>
             Results.Ok(await s.BalanceSheetAsync(year, organizationId, ct)));
 
